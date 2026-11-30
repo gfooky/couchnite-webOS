@@ -250,7 +250,13 @@
       tab('home', 'home.home') +
       tab('library', 'home.library') +
       '</nav>' +
+      '<div class="now-playing">' +
+      PW.App.nowPlayingHtml() +
+      '</div>' +
       '<div class="topbar-actions">' +
+      '<div class="clock">' +
+      esc(PW.App.clockText()) +
+      '</div>' +
       iconButton('refresh', 'home.refresh', REFRESH_ICON) +
       iconButton('settings', 'home.settings', SETTINGS_ICON) +
       '</div>' +

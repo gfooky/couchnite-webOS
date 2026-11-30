@@ -158,7 +158,7 @@
       for (var i = 0; i < list.length; i++) {
         var node = list[i];
         if (node === from) continue;
-        if (outsideScroller && direction !== 'down' && node.closest('.scroll-y')) continue;
+        if (outsideScroller && direction !== 'down' && node.closest('.scroll-y:not([data-geo-ok])')) continue;
         var r = node.getBoundingClientRect();
         var cx = r.left + r.width / 2;
         var cy = r.top + r.height / 2;

@@ -53,8 +53,9 @@
       '<div class="panel wide"><h1>' +
       esc(t('settings.title')) +
       '</h1>' +
-      '<div class="settings-list">' +
+      '<div class="settings-list scroll-y" data-scroll-pad="24" data-geo-ok><div class="scroll-inner">' +
       row('mode', t('settings.mode'), app.modeLabel(s.mode), t('settings.modeHint')) +
+      row('wait', t('settings.wait'), s.waitForGame > 0 ? t('settings.seconds', { n: s.waitForGame }) : t('settings.waitOff'), t('settings.waitHint')) +
       row('hdmi', t('settings.hdmi'), s.pcInput ? s.pcInput.label : t('settings.hdmiAuto'), t('settings.hdmiHint')) +
       '<div class="setting input-row"><span class="setting-label">' +
       esc(t('settings.moonlight')) +
@@ -66,10 +67,11 @@
       '"></div>' +
       row('homeTrailers', t('settings.homeTrailers'), t(s.homeTrailers ? 'settings.on' : 'settings.off'), t('settings.homeTrailersHint')) +
       row('performance', t('settings.performance'), t(s.performance ? 'settings.on' : 'settings.off'), t('settings.performanceHint')) +
+      row('clock', t('settings.clock'), s.clock === 'off' ? t('settings.off') : s.clock, t('settings.clockHint')) +
       row('language', t('settings.language'), languageValue, t('settings.languageHint')) +
       row('testSwitch', t('settings.test'), '›', t('settings.testHint')) +
       row('unpair', t('settings.pc'), app.server ? app.server.name : '—', t('settings.pcHint')) +
-      '</div>' +
+      '</div></div>' +
       '<div class="actions"><button class="btn focusable" data-act="back">' +
       esc(t('settings.back')) +
       '</button></div>' +
@@ -103,6 +105,19 @@
           },
           function () {}
         );
+    },
+    wait: function () {
+      var order = [0, 20, 45, 90];
+      var s = this.app.settings;
+      s.waitForGame = order[(order.indexOf(Number(s.waitForGame)) + 1) % order.length];
+      this.save('wait');
+    },
+    clock: function () {
+      var order = ['24h', '12h', 'off'];
+      var s = this.app.settings;
+      s.clock = order[(order.indexOf(s.clock) + 1) % order.length];
+      this.save('clock');
+      this.app.startClock();
     },
     performance: function () {
       this.app.settings.performance = !this.app.settings.performance;

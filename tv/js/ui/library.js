@@ -74,6 +74,9 @@
     settings: function () {
       Screens.push(new PW.SettingsScreen(this.app));
     },
+    nowPlaying: function () {
+      this.app.goToRunningGame();
+    },
     open: function (node) {
       this.app.openDetail(node.getAttribute('data-id'));
     },

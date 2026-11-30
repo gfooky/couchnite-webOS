@@ -58,6 +58,9 @@
       var first = this.rows.querySelector('.card');
       if (first) Nav.focus(first.closest('.track').lastFocused || first);
     },
+    nowPlaying: function () {
+      this.app.goToRunningGame();
+    },
     open: function (node) {
       this.app.openDetail(node.getAttribute('data-id'));
     },

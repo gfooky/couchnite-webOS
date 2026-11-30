@@ -15,7 +15,9 @@
     moonlightAppId: 'com.limelight.webos',
     homeTrailers: true,
     performance: false, // no animations and no trailer previews, for slower TVs
-    language: 'auto' // auto (TV language) | en | pt
+    language: 'auto', // auto (TV language) | en | pt
+    waitForGame: 45, // seconds to wait for the game to open before switching inputs (0 = no wait)
+    clock: '24h' // 24h | 12h | off
   };
 
   var App = {
@@ -34,6 +36,7 @@
       PW.i18n.setLanguage(this.settings.language);
       this.applyLook();
       bindInput();
+      this.startClock();
 
       var saved = PW.store.get('server', null);
       if (!saved || !saved.token) {
@@ -97,6 +100,7 @@
           self.rediscovered = false;
           Screens.reset(new PW.HomeScreen(self));
           self.listen();
+          self.loadRunning();
         })
         .catch(function (error) {
           self.hideOverlay();
@@ -207,8 +211,13 @@
       this.api.listen({
         gameStarted: function (data) {
           self.toast(t('toast.started', { name: nameOf(data) }));
+          if (data && data.id) self.running[data.id] = nameOf(data);
+          self.updateNowPlaying();
+          if (self.gameStartedWaiter) self.gameStartedWaiter(data && data.id);
         },
         gameStopped: function (data) {
+          if (data && data.id) delete self.running[data.id];
+          self.updateNowPlaying();
           var time = data ? PW.formatPlaytime(data.elapsedSeconds) : null;
           self.toast(t('toast.stopped', { name: nameOf(data) }) + (time ? ' · ' + time : ''));
           reloadSoon();
@@ -218,6 +227,129 @@
           reloadSoon();
         },
         libraryUpdated: reloadSoon
+      });
+    },
+
+    /* ---------------------------------------------- running game / clock */
+
+    running: {}, // id -> name of games open on the PC
+
+    loadRunning: function () {
+      var self = this;
+      this.api
+        .status()
+        .then(function (status) {
+          self.running = {};
+          (status.running || []).forEach(function (game) {
+            self.running[game.id] = game.name;
+          });
+          self.updateNowPlaying();
+        })
+        .catch(function () {});
+    },
+
+    /** "Playing now" button for the top bar, or empty. */
+    nowPlayingHtml: function () {
+      var ids = Object.keys(this.running);
+      if (!ids.length) return '';
+      return (
+        '<button class="pill focusable now-playing-btn" data-act="nowPlaying" data-id="' +
+        PW.esc(ids[0]) +
+        '">' +
+        PW.ui.ICONS.play +
+        '<span>' +
+        PW.esc(t('nowPlaying.label', { name: this.running[ids[0]] })) +
+        '</span></button>'
+      );
+    },
+
+    updateNowPlaying: function () {
+      var html = this.nowPlayingHtml();
+      var slots = document.querySelectorAll('.now-playing');
+      var refocus = false;
+      for (var i = 0; i < slots.length; i++) {
+        if (Nav.current && slots[i].contains(Nav.current)) refocus = true;
+        slots[i].innerHTML = html;
+      }
+      if (refocus) Nav.focusFirst();
+    },
+
+    /** Takes the TV to the PC where a game is already running. */
+    goToRunningGame: function () {
+      var self = this;
+      var id = Object.keys(this.running)[0];
+      if (!id) return;
+      var mode = this.settings.mode;
+      var game = this.gameById(id) || { id: id, name: this.running[id], installed: true };
+      (mode === 'hdmi' ? this.resolvePcInput() : Promise.resolve()).then(
+        function () {
+          self.showOverlay(t('play.opening'), game.name);
+          self.switchToPc(mode, game);
+        },
+        function () {}
+      );
+    },
+
+    clockText: function () {
+      if (this.settings.clock === 'off') return '';
+      var now = new Date();
+      var h = now.getHours();
+      var m = now.getMinutes();
+      var mm = (m < 10 ? '0' : '') + m;
+      if (this.settings.clock === '12h') return ((h + 11) % 12) + 1 + ':' + mm + (h < 12 ? ' AM' : ' PM');
+      return (h < 10 ? '0' : '') + h + ':' + mm;
+    },
+
+    startClock: function () {
+      var self = this;
+      function tick() {
+        var text = self.clockText();
+        var clocks = document.querySelectorAll('.clock');
+        for (var i = 0; i < clocks.length; i++) clocks[i].textContent = text;
+      }
+      tick();
+      clearInterval(this.clockTimer);
+      this.clockTimer = setInterval(tick, 10000);
+    },
+
+    /* ------------------------------------------- waiting for the game */
+
+    /**
+     * Waits until the PC says the game started, so the TV does not switch to a launcher
+     * screen. Resolves true to switch (started, timed out, or OK) and false to stay (Back).
+     * The timeout matters: a launcher waiting for an update confirmation never "starts".
+     */
+    waitForGame: function (game, mode, alreadyRunning) {
+      var self = this;
+      var seconds = Number(this.settings.waitForGame) || 0;
+      if (mode === 'none' || alreadyRunning || seconds <= 0 || this.running[game.id]) return Promise.resolve(true);
+      return new Promise(function (resolve) {
+        var left = seconds;
+        var timer = null;
+        self.showOverlay(t('play.waiting'), game.name);
+        function hint() {
+          self.setOverlayHint(t('play.waitingHint', { s: left }));
+        }
+        function done(go) {
+          clearInterval(timer);
+          self.gameStartedWaiter = null;
+          self.overlayKeys = null;
+          self.setOverlayHint('');
+          resolve(go);
+        }
+        hint();
+        timer = setInterval(function () {
+          left--;
+          if (left <= 0) done(true);
+          else hint();
+        }, 1000);
+        self.gameStartedWaiter = function (id) {
+          if (id === game.id) done(true);
+        };
+        self.overlayKeys = function (key) {
+          if (key === Keys.ENTER) done(true);
+          else if (key === Keys.BACK || key === Keys.ESC) done(false);
+        };
       });
     },
 
@@ -331,7 +463,10 @@
             return;
           }
           if (result.action === 'alreadyRunning') self.setOverlayText(t('play.alreadyRunning'));
-          return self.switchToPc(mode, game);
+          return self.waitForGame(game, mode, result.action === 'alreadyRunning').then(function (go) {
+            if (go) return self.switchToPc(mode, game);
+            self.hideOverlay();
+          });
         })
         .catch(function (error) {
           self.hideOverlay();
@@ -390,6 +525,10 @@
       overlay.classList.remove('hidden');
     },
 
+    setOverlayHint: function (text) {
+      document.querySelector('#overlay .overlay-hint').textContent = text || '';
+    },
+
     setOverlayText: function (text) {
       document.querySelector('#overlay .overlay-text').textContent = text;
     },
@@ -440,6 +579,7 @@
 
       if (App.overlayVisible()) {
         event.preventDefault();
+        if (App.overlayKeys) App.overlayKeys(key);
         return;
       }
 
