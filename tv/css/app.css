@@ -931,17 +931,48 @@ input {
   max-height: 150px;
 }
 
-/* Text title until the logo has loaded; then only the logo. */
+/* The logo's space is kept while it loads (fixed height, logo sits at the bottom), so nothing
+   jumps and the name never flashes. The name shows only when the logo fails. */
 .title-logo {
+  display: flex;
+  align-items: flex-end;
+}
+
+.title-logo img {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.title-logo.ready img {
+  opacity: 1;
+}
+
+.title-logo + .logo-fallback {
   display: none;
 }
 
-.title-logo.ready {
+.title-logo.failed {
+  display: none;
+}
+
+.title-logo.failed + .logo-fallback {
   display: block;
 }
 
-.title-logo.ready + .logo-fallback {
-  display: none;
+.hero-title-logo {
+  height: 226px; /* logo up to 200px + its 26px bottom margin */
+}
+
+.detail-title-logo {
+  height: 196px; /* logo up to 170px + 26px */
+}
+
+.detail-title-logo img {
+  max-height: 170px;
+}
+
+.trailer-title-logo {
+  height: 150px;
 }
 
 .trailer-title {
@@ -950,24 +981,25 @@ input {
   font-weight: 800;
 }
 
-/* ------------------------------------ shared trailer video and its slots */
+/* -------------------------------- shared trailer: one fixed layer behind the screens */
 
-.video-slot {
+#app {
+  z-index: 1;
+}
+
+.trailer-layer {
   position: absolute;
   top: 0;
   left: 0;
   width: 1920px;
   height: 1080px;
-  overflow: hidden;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
 
-.trailer-parking {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
+#stage.trailer-visible .trailer-layer {
+  opacity: 1;
 }
 
 .shared-trailer {
@@ -975,26 +1007,39 @@ input {
   width: 1920px;
   height: 1080px;
   object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.8s ease;
   background: transparent;
 }
 
-.shared-trailer.visible {
-  opacity: 1;
+.trailer-layer.mode-fullscreen {
+  background: #000;
+  transition: none;
 }
 
-/* ------------------------------------------------ fullscreen trailer */
+.trailer-layer.mode-fullscreen .shared-trailer {
+  object-fit: contain;
+}
+
+/* The screen that owns the trailer lets it show through once it is playing. */
+#stage.trailer-visible .screen.trailer-on {
+  background: transparent;
+}
+
+.hero-bg,
+.detail-bg {
+  transition: opacity 0.6s ease;
+}
+
+#stage.trailer-visible .trailer-on .hero-bg,
+#stage.trailer-visible .trailer-on .detail-bg {
+  opacity: 0 !important;
+}
 
 .screen.trailer {
   background: #000;
 }
 
-.trailer-slot .shared-trailer {
-  object-fit: contain;
-  opacity: 1;
-  transition: none;
-  background: #000;
+#stage.trailer-visible .screen.trailer.trailer-on {
+  background: transparent;
 }
 
 .trailer-ui {
@@ -1269,4 +1314,63 @@ input {
 
 .library .grid {
   top: 270px;
+}
+
+/* ------------------------------------------------ performance (v0.3)
+   webOS TVs have slow CPUs: no full-screen blur, no blurred shadows,
+   and scrolling is a GPU transform (see nav.js) instead of scrollTop. */
+
+.hero-bg.blurred,
+.detail-bg.blurred {
+  filter: none;
+  transform: none;
+}
+
+.title-logo img {
+  filter: none;
+}
+
+.card.focused .poster {
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.row {
+  overflow: hidden;
+}
+
+.track {
+  overflow: visible;
+  transition: transform 0.22s ease-out;
+  will-change: transform;
+}
+
+.scroll-inner {
+  position: relative;
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+
+.grid {
+  display: block;
+  padding: 0;
+}
+
+.grid-inner {
+  display: grid;
+  grid-template-columns: repeat(7, 220px);
+  grid-gap: 40px 36px;
+  justify-content: start;
+  align-content: start;
+  padding: 24px 96px 120px;
+}
+
+.toast,
+.dialog-card {
+  box-shadow: none;
+}
+
+/* Games without a background use their cover, stretched: keep it faint instead of blurred. */
+.hero-bg.blurred.visible,
+.detail-bg.blurred {
+  opacity: 0.3;
 }

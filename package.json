@@ -8,6 +8,7 @@
     "build:extension": "dotnet build extension -c Release",
     "package:tv": "ares-package tv -o dist",
     "install:tv": "ares-install -d tv dist/com.playnitewebos.app_0.2.0_all.ipk",
+    "install:tv:homebrew": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/install-tv.ps1 -Tv",
     "launch:tv": "ares-launch -d tv com.playnitewebos.app",
     "inspect:tv": "ares-inspect -d tv com.playnitewebos.app"
   },

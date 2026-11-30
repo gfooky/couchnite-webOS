@@ -101,8 +101,9 @@
     );
   }
 
-  /** Title as the game's logo when Extra Metadata Loader has one. The text title shows
-      until the logo has loaded, and stays if it fails. */
+  /** Title as the game's logo when Extra Metadata Loader has one. While the logo loads its
+      space stays empty (no flash of the name); the name only shows if there is no logo or
+      it fails to load. */
   function titleHtml(app, game, className, logoWidth) {
     var logo = app.api.imageUrl(game, 'logo', logoWidth);
     var text = '<h1 class="' + className + '">' + esc(game.name) + '</h1>';
@@ -114,7 +115,7 @@
       esc(game.name) +
       '" src="' +
       esc(logo) +
-      '" onload="this.parentNode.classList.add(\'ready\')"></div>' +
+      '" onload="this.parentNode.classList.add(\'ready\')" onerror="this.parentNode.classList.add(\'failed\')"></div>' +
       text.replace('<h1 class="', '<h1 class="logo-fallback ')
     );
   }
@@ -489,7 +490,6 @@
       'screen home',
       '<div class="hero">' +
         '<div class="hero-bg"></div><div class="hero-bg"></div>' +
-        '<div class="video-slot hero-slot"></div>' +
         '<div class="hero-shade"></div>' +
         '<div class="hero-info"><div class="hero-kicker"></div><div class="hero-heading"></div>' +
         '<div class="hero-meta"></div><div class="hero-genres"></div></div>' +
@@ -499,7 +499,7 @@
     );
     this.rows = this.el.querySelector('.rows');
     this.heroLayers = this.el.querySelectorAll('.hero-bg');
-    this.videoSlot = this.el.querySelector('.hero-slot');
+    this.trailerMode = 'hero';
     bindActions(this);
     this.render();
   }
@@ -634,7 +634,7 @@
       }
       html += '</div></section>';
     });
-    this.rows.innerHTML = html;
+    this.rows.innerHTML = '<div class="scroll-inner">' + html + '</div>';
     var self = this;
     var tracks = this.rows.querySelectorAll('.track');
     for (var i = 0; i < tracks.length; i++) preloadTrack(tracks[i], null, 10);
@@ -670,7 +670,7 @@
     var self = this;
     if (!this.lastFocus) this.lastFocus = this.rows.querySelector('.card');
     // Coming back from this game's page with its trailer still playing: keep it going here.
-    var kept = PW.Trailer.claimParked(this, this.videoSlot, this.heroGameId);
+    var kept = PW.Trailer.claimParked(this, this.heroGameId);
     setTimeout(function () {
       if (self.lastFocus && self.el.contains(self.lastFocus)) Nav.focus(self.lastFocus);
       var game = self.app.gameById(self.heroGameId);
@@ -755,7 +755,7 @@
     if (!url) return;
     this.trailerTimer = setTimeout(function () {
       if (self.heroGameId !== game.id || Screens.current() !== self) return;
-      PW.Trailer.attach(self, self.videoSlot, true);
+      PW.Trailer.attach(self, true);
       PW.Trailer.load(game.id, url, true);
     }, HERO_TRAILER_DELAY_MS);
   };
@@ -812,9 +812,10 @@
         '<div class="filter-line"><div class="chips status-chips"></div><div class="total muted"></div></div>' +
         '<div class="chips source-chips"></div>' +
         '</div>' +
-        '<div class="grid scroll-y" data-scroll-pad="60"></div>'
+        '<div class="grid scroll-y" data-scroll-pad="60"><div class="scroll-inner grid-inner"></div></div>'
     );
     this.grid = this.el.querySelector('.grid');
+    this.gridInner = this.el.querySelector('.grid-inner');
     bindActions(this);
     this.render();
   }
@@ -909,16 +910,16 @@
         return String(a.sortName || a.name).localeCompare(String(b.sortName || b.name), lang, { sensitivity: 'base' });
       });
     this.el.querySelector('.total').textContent = t(list.length === 1 ? 'library.count.one' : 'library.count.other', { n: list.length });
-    this.grid.innerHTML = list.length
+    this.gridInner.innerHTML = list.length
       ? list
           .map(function (game) {
             return cardHtml(app, game, 360);
           })
           .join('')
       : '<div class="empty">' + esc(t('library.empty')) + '</div>';
-    this.grid.scrollTop = 0;
+    Nav.resetScroll(this.grid);
     if (this.observer) this.observer.disconnect();
-    this.observer = lazyImages(this.grid, this.grid);
+    this.observer = lazyImages(this.gridInner, this.grid);
   };
 
   LibraryScreen.prototype.refresh = function () {
@@ -945,11 +946,12 @@
     this.app = app;
     this.game = summary;
     this.el = el('div', 'screen detail');
+    this.trailerMode = 'detail';
     bindActions(this);
     this.render(summary, true);
     // Opened while this game's trailer plays behind the home hero: keep it playing here.
     if (PW.Trailer.owner && PW.Trailer.isFor(summary.id) && PW.Trailer.isPlaying()) {
-      PW.Trailer.attach(this, this.videoSlot(), true);
+      PW.Trailer.attach(this, true);
     }
     var self = this;
     app.api
@@ -963,13 +965,9 @@
       });
   }
 
-  DetailScreen.prototype.videoSlot = function () {
-    return this.el.querySelector('.detail-slot');
-  };
-
   /** Back from fullscreen (or another screen) with the trailer still playing: keep it behind. */
   DetailScreen.prototype.onShow = function () {
-    PW.Trailer.claimParked(this, this.videoSlot(), this.game.id);
+    PW.Trailer.claimParked(this, this.game.id);
   };
 
   DetailScreen.prototype.onTrailerEnded = function () {
@@ -1031,7 +1029,6 @@
       '"' +
       (background ? ' style="background-image:url(&quot;' + esc(background) + '&quot;)"' : '') +
       '></div>' +
-      '<div class="video-slot detail-slot"></div>' +
       '<div class="detail-shade"></div>' +
       '<div class="detail-body">' +
       '<div class="detail-cover">' +
@@ -1075,8 +1072,6 @@
       '</div>' +
       (people.length ? '<div class="people">' + people.join('<span class="sep"></span>') + '</div>' : '') +
       '</div></div>';
-    // innerHTML just replaced the slot: put the playing trailer back in the new one (same task, no pause).
-    if (PW.Trailer.owner === this) PW.Trailer.attach(this, this.videoSlot());
   };
 
   DetailScreen.prototype.actions = {
@@ -1152,8 +1147,7 @@
     this.el = el(
       'div',
       'screen trailer',
-      '<div class="video-slot trailer-slot"></div>' +
-        '<div class="trailer-ui">' +
+      '<div class="trailer-ui">' +
         '<div class="trailer-top">' +
         titleHtml(app, game, 'trailer-title', 700) +
         '</div>' +
@@ -1168,7 +1162,8 @@
     this.ui = this.el.querySelector('.trailer-ui');
     var trailer = PW.Trailer;
     var continuing = trailer.isFor(game.id);
-    trailer.attach(this, this.el.querySelector('.trailer-slot'), false);
+    this.trailerMode = 'fullscreen';
+    trailer.attach(this, false);
     if (continuing) {
       if (options.fromStart) trailer.video.currentTime = 0;
       trailer.video.muted = false;
@@ -1346,7 +1341,7 @@
       '</h1>' +
       '<div class="settings-list">' +
       row('mode', t('settings.mode'), app.modeLabel(s.mode), t('settings.modeHint')) +
-      row('hdmi', t('settings.hdmi'), 'HDMI ' + s.hdmiPort, t('settings.hdmiHint')) +
+      row('hdmi', t('settings.hdmi'), s.pcInput ? s.pcInput.label : t('settings.hdmiAuto'), t('settings.hdmiHint')) +
       '<div class="setting input-row"><span class="setting-label">' +
       esc(t('settings.moonlight')) +
       '<small>' +
@@ -1378,9 +1373,21 @@
       this.save('mode');
     },
     hdmi: function () {
-      var s = this.app.settings;
-      s.hdmiPort = (s.hdmiPort % 4) + 1;
-      this.save('hdmi');
+      var self = this;
+      var app = this.app;
+      PW.Platform.getInputs()
+        .catch(function () {
+          return null;
+        })
+        .then(function (inputs) {
+          return app.askPcInput(inputs);
+        })
+        .then(
+          function () {
+            self.save('hdmi');
+          },
+          function () {}
+        );
     },
     homeTrailers: function () {
       this.app.settings.homeTrailers = !this.app.settings.homeTrailers;

@@ -89,7 +89,12 @@
       'source.local': 'Local',
       'library.allSources': 'All libraries',
 
-      'mode.hdmi': 'Switch to HDMI {port}',
+      'mode.hdmi': 'Switch to {input}',
+      'mode.hdmiUnset': 'Switch to the PC input',
+      'hdmi.pickTitle': 'Which input is your PC on?',
+      'hdmi.notConnected': 'not connected',
+      'hdmi.detected': 'PC found on {input}',
+      'settings.hdmiAuto': 'Ask when playing',
       'mode.moonlight': 'Moonlight',
       'mode.none': 'Just open on PC',
 
@@ -121,10 +126,10 @@
       'play.opened': 'Game opened on the PC.',
       'play.nothing': 'Nothing to do in this mode.',
       'play.openingMoonlight': 'Opening Moonlight…',
-      'play.switchingHdmi': 'Switching to HDMI {port}…',
+      'play.switchingHdmi': 'Switching to {input}…',
       'play.browser': '(Outside the TV) the TV would open {app} here',
       'play.moonlightFailed': 'Could not open Moonlight ({app}). Check the ID in Settings.',
-      'play.hdmiFailed': 'Could not switch automatically. Change to HDMI {port} with the remote.',
+      'play.hdmiFailed': 'Could not switch automatically. Change to {input} with the remote.',
 
       'app.connecting': 'Connecting',
       'toast.libraryUpdated': 'Library updated: {n} games.',
@@ -241,7 +246,12 @@
       'source.local': 'Local',
       'library.allSources': 'Todas as bibliotecas',
 
-      'mode.hdmi': 'Trocar para HDMI {port}',
+      'mode.hdmi': 'Trocar para {input}',
+      'mode.hdmiUnset': 'Trocar para a entrada do PC',
+      'hdmi.pickTitle': 'Em qual entrada está o PC?',
+      'hdmi.notConnected': 'desconectada',
+      'hdmi.detected': 'PC encontrado em {input}',
+      'settings.hdmiAuto': 'Perguntar ao jogar',
       'mode.moonlight': 'Moonlight',
       'mode.none': 'Só abrir no PC',
 
@@ -273,10 +283,10 @@
       'play.opened': 'Jogo aberto no PC.',
       'play.nothing': 'Nada a fazer neste modo.',
       'play.openingMoonlight': 'Abrindo o Moonlight…',
-      'play.switchingHdmi': 'Trocando para HDMI {port}…',
+      'play.switchingHdmi': 'Trocando para {input}…',
       'play.browser': '(Fora da TV) aqui a TV abriria {app}',
       'play.moonlightFailed': 'Não foi possível abrir o Moonlight ({app}). Confira o ID em Ajustes.',
-      'play.hdmiFailed': 'Não foi possível trocar sozinho. Mude para HDMI {port} pelo controle.',
+      'play.hdmiFailed': 'Não foi possível trocar sozinho. Mude para {input} pelo controle.',
 
       'app.connecting': 'Conectando',
       'toast.libraryUpdated': 'Biblioteca atualizada: {n} jogos.',

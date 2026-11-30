@@ -1,6 +1,12 @@
 /* Spatial navigation for the remote's arrow keys.
    Any element with class "focusable" inside the current scope can take focus.
-   Rows (".track") remember their last focused card, like the big TV apps do. */
+
+   Speed matters on TVs, so:
+   - rows (".track") and grids (".grid-inner") move by neighbours, without measuring the screen;
+   - only other cases fall back to a geometric search over the visible focusables;
+   - scrolling is a CSS transform on the GPU (".track" sideways, ".scroll-inner" up/down),
+     never the browser's smooth scrolling, which stutters on webOS.
+   Rows remember their last focused card, like the big TV apps do. */
 (function () {
   'use strict';
   var PW = (window.PW = window.PW || {});
@@ -55,8 +61,13 @@
         return;
       }
       var auto = this.scope ? this.scope.querySelector('.focusable[data-autofocus]') : null;
-      var list = this.candidates();
-      this.focus(auto && auto.offsetParent !== null ? auto : list[0]);
+      if (auto && auto.offsetParent !== null) {
+        this.focus(auto);
+        return;
+      }
+      var first = this.scope ? this.scope.querySelector('.focusable') : null;
+      if (first && first.offsetParent === null) first = this.candidates()[0];
+      this.focus(first);
     },
 
     move: function (direction) {
@@ -65,12 +76,71 @@
         this.focusFirst();
         return true;
       }
-      var target = this.findNext(from, direction);
+      var fast = this.fastNext(from, direction);
+      var target = fast === undefined ? this.findNext(from, direction) : fast;
       if (target) {
         this.focus(target);
         return true;
       }
       return false;
+    },
+
+    /** Neighbour lookups for rows, grids and the top bar. undefined = "not handled here". */
+    fastNext: function (from, direction) {
+      var horizontal = direction === 'left' || direction === 'right';
+      var track = from.closest('.track');
+      var grid = from.closest('.grid-inner');
+
+      if (track && horizontal) {
+        return focusableSibling(from, direction === 'right' ? 'nextElementSibling' : 'previousElementSibling');
+      }
+
+      if (grid) {
+        if (horizontal) return focusableSibling(from, direction === 'right' ? 'nextElementSibling' : 'previousElementSibling');
+        var cards = grid.children;
+        var index = Array.prototype.indexOf.call(cards, from);
+        var columns = gridColumns(grid);
+        if (direction === 'down') {
+          if (index + columns < cards.length) return cards[index + columns];
+          // last full row: go to the last card if it is on the next line
+          var last = cards[cards.length - 1];
+          return last && last.offsetTop > from.offsetTop ? last : null;
+        }
+        if (index - columns >= 0) return cards[index - columns];
+        // top line: up to the active library filter (never measure mid-scroll)
+        var activeChip = this.scope && this.scope.querySelector('.source-chips .chip.active');
+        return activeChip || undefined;
+      }
+
+      // Library filters down: into the grid, to the first game.
+      if (direction === 'down' && from.closest('.source-chips') && this.scope) {
+        return this.scope.querySelector('.grid-inner .card') || null;
+      }
+
+      // Home rows: up/down goes to the adjacent row, back to the card that was focused there.
+      var row = track ? track.closest('.row') : null;
+      if (row && !horizontal) {
+        var next = direction === 'down' ? row.nextElementSibling : row.previousElementSibling;
+        while (next && !next.querySelector('.track')) next = direction === 'down' ? next.nextElementSibling : next.previousElementSibling;
+        if (!next) {
+          if (direction === 'down') return null;
+          // above the first row: the active tab of the top bar
+          var tab = this.scope && this.scope.querySelector('.topbar .pill.active');
+          return tab || undefined;
+        }
+        var nextTrack = next.querySelector('.track');
+        if (nextTrack.lastFocused && nextTrack.contains(nextTrack.lastFocused)) return nextTrack.lastFocused;
+        return nearestByX(nextTrack, from.offsetLeft - (track.translateX || 0));
+      }
+
+      // From the top bar down: into the content, without measuring every card.
+      if (direction === 'down' && from.closest('.topbar') && this.scope) {
+        var chip = this.scope.querySelector('.library-filters .chip.active') || this.scope.querySelector('.library-filters .chip');
+        if (chip) return chip;
+        var firstTrack = this.scope.querySelector('.row .track');
+        if (firstTrack) return (firstTrack.lastFocused && firstTrack.contains(firstTrack.lastFocused) && firstTrack.lastFocused) || firstTrack.querySelector('.focusable');
+      }
+      return undefined;
     },
 
     findNext: function (from, direction) {
@@ -80,7 +150,6 @@
       var horizontal = direction === 'left' || direction === 'right';
       var best = null;
       var bestScore = Infinity;
-      var fromTrack = from.closest('.track');
       var list = this.candidates();
 
       for (var i = 0; i < list.length; i++) {
@@ -109,7 +178,6 @@
           secondary = Math.abs(cx - fx);
         }
         if (primary <= 0) continue;
-        // Horizontal moves stay in the same line whenever possible.
         if (horizontal) {
           var overlaps = r.bottom > rect.top + 4 && r.top < rect.bottom - 4;
           if (!overlaps) secondary += 2000;
@@ -121,43 +189,51 @@
         }
       }
 
-      // Entering another row vertically: go back to the card that was focused there before.
       if (best && !horizontal) {
         var track = best.closest('.track');
-        if (track && track !== fromTrack && track.lastFocused && track.contains(track.lastFocused)) {
+        if (track && track !== from.closest('.track') && track.lastFocused && track.contains(track.lastFocused)) {
           return track.lastFocused;
         }
       }
       return best;
     },
 
+    /** Brings the node into view by moving its row / its scroll container with a transform. */
     reveal: function (node) {
       var track = node.closest('.track');
       if (track) {
+        var viewport = track.parentNode.clientWidth;
         var margin = 64;
+        var x = track.translateX || 0;
         var left = node.offsetLeft;
         var right = left + node.offsetWidth;
-        var target = track.scrollLeft;
-        if (left - margin < track.scrollLeft) target = left - margin;
-        else if (right + margin > track.scrollLeft + track.clientWidth) target = right + margin - track.clientWidth;
-        smoothScroll(track, 'left', Math.max(0, target));
+        if (left - margin < x) x = left - margin;
+        else if (right + margin > x + viewport) x = right + margin - viewport;
+        var maxX = Math.max(0, track.scrollWidth - viewport);
+        setTranslate(track, 'X', Math.max(0, Math.min(maxX, x)));
       }
+
       var scroller = node.closest('.scroll-y');
-      if (scroller) {
+      var inner = scroller && scroller.querySelector('.scroll-inner');
+      if (inner) {
         var block = node.closest('.row') || node;
-        var top = offsetWithin(block, scroller);
+        var top = offsetWithin(block, inner);
         var bottom = top + block.offsetHeight;
         var pad = Number(scroller.getAttribute('data-scroll-pad') || 40);
-        var targetTop = scroller.scrollTop;
-        if (scroller.hasAttribute('data-snap-rows') && node.closest('.row')) {
-          targetTop = top - pad;
-        } else if (top - pad < scroller.scrollTop) {
-          targetTop = top - pad;
-        } else if (bottom + pad > scroller.scrollTop + scroller.clientHeight) {
-          targetTop = bottom + pad - scroller.clientHeight;
-        }
-        smoothScroll(scroller, 'top', Math.max(0, targetTop));
+        var height = scroller.clientHeight;
+        var y = inner.translateY || 0;
+        if (scroller.hasAttribute('data-snap-rows') && node.closest('.row')) y = top - pad;
+        else if (top - pad < y) y = top - pad;
+        else if (bottom + pad > y + height) y = bottom + pad - height;
+        var maxY = Math.max(0, inner.offsetHeight - height);
+        setTranslate(inner, 'Y', Math.max(0, Math.min(maxY, y)));
       }
+    },
+
+    /** Back to the top of a scroll container (e.g. after changing a filter). */
+    resetScroll: function (scroller) {
+      var inner = scroller && scroller.querySelector('.scroll-inner');
+      if (inner) setTranslate(inner, 'Y', 0);
     },
 
     clear: function () {
@@ -165,6 +241,38 @@
       this.current = null;
     }
   };
+
+  function focusableSibling(node, step) {
+    var next = node[step];
+    while (next && !next.classList.contains('focusable')) next = next[step];
+    return next || null;
+  }
+
+  function gridColumns(grid) {
+    var cards = grid.children;
+    if (!cards.length) return 1;
+    var top = cards[0].offsetTop;
+    var columns = 1;
+    while (columns < cards.length && cards[columns].offsetTop === top) columns++;
+    return columns;
+  }
+
+  /** Card of `track` whose on-screen left edge is closest to x. */
+  function nearestByX(track, x) {
+    var shift = track.translateX || 0;
+    var best = null;
+    var bestDistance = Infinity;
+    var cards = track.children;
+    for (var i = 0; i < cards.length; i++) {
+      if (!cards[i].classList.contains('focusable')) continue;
+      var distance = Math.abs(cards[i].offsetLeft - shift - x);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = cards[i];
+      }
+    }
+    return best;
+  }
 
   function offsetWithin(node, ancestor) {
     var top = 0;
@@ -176,17 +284,11 @@
     return top;
   }
 
-  function smoothScroll(element, axis, value) {
-    if (Math.abs((axis === 'left' ? element.scrollLeft : element.scrollTop) - value) < 1) return;
-    if (typeof element.scrollTo === 'function') {
-      var options = { behavior: 'smooth' };
-      options[axis] = value;
-      element.scrollTo(options);
-    } else if (axis === 'left') {
-      element.scrollLeft = value;
-    } else {
-      element.scrollTop = value;
-    }
+  function setTranslate(element, axis, value) {
+    var key = 'translate' + axis;
+    if (Math.abs((element[key] || 0) - value) < 1) return;
+    element[key] = value;
+    element.style.transform = axis === 'X' ? 'translate3d(' + -value + 'px,0,0)' : 'translate3d(0,' + -value + 'px,0)';
   }
 
   PW.Nav = Nav;

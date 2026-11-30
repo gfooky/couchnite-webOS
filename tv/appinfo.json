@@ -13,5 +13,5 @@
   "transparent": false,
   "disableBackHistoryAPI": true,
   "handlesRelaunch": false,
-  "requiredACG": ["application.launcher", "application.query"]
+  "requiredACG": ["application.launcher", "application.query", "externalinput.query"]
 }

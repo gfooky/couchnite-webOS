@@ -11,7 +11,7 @@
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
-    hdmiPort: 1,
+    pcInput: null, // {port, label, appId}: detected or chosen the first time you play
     moonlightAppId: 'com.limelight.webos',
     homeTrailers: true,
     language: 'auto' // auto (TV language) | en | pt
@@ -170,7 +170,67 @@
     modeLabel: function (mode) {
       if (mode === 'moonlight') return t('mode.moonlight');
       if (mode === 'none') return t('mode.none');
-      return t('mode.hdmi', { port: this.settings.hdmiPort });
+      var input = this.settings.pcInput;
+      return input ? t('mode.hdmi', { input: input.label }) : t('mode.hdmiUnset');
+    },
+
+    /* -------------------------------------------------- the PC's input */
+
+    /** The HDMI input the PC is on: saved choice, else detected, else asked once. */
+    resolvePcInput: function () {
+      var self = this;
+      if (this.settings.pcInput) return Promise.resolve(this.settings.pcInput);
+      return PW.Platform.getInputs()
+        .catch(function () {
+          return null;
+        })
+        .then(function (inputs) {
+          var guess = guessPcInput(inputs);
+          if (guess) {
+            self.savePcInput(guess);
+            self.toast(t('hdmi.detected', { input: guess.label }));
+            return guess;
+          }
+          return self.askPcInput(inputs);
+        });
+    },
+
+    /** Lets the user pick the PC's input. Resolves with it, rejects when cancelled. */
+    askPcInput: function (inputs) {
+      var self = this;
+      var list =
+        inputs && inputs.length
+          ? inputs
+          : [1, 2, 3, 4].map(function (port) {
+              return { port: port, label: 'HDMI ' + port, appId: 'com.webos.app.hdmi' + port, connected: true };
+            });
+      return new Promise(function (resolve, reject) {
+        Screens.push(
+          new PW.DialogScreen({
+            title: t('hdmi.pickTitle'),
+            options: list.map(function (input) {
+              var name = input.label === 'HDMI ' + input.port ? input.label : 'HDMI ' + input.port + ' · ' + input.label;
+              return { value: String(input.port), label: name + (inputs && !input.connected ? ' — ' + t('hdmi.notConnected') : '') };
+            }),
+            onChoose: function (port) {
+              var chosen = list.filter(function (input) {
+                return String(input.port) === port;
+              })[0];
+              if (!chosen) {
+                reject(new Error('cancelled'));
+                return;
+              }
+              self.savePcInput(chosen);
+              resolve(self.settings.pcInput);
+            }
+          })
+        );
+      });
+    },
+
+    savePcInput: function (input) {
+      this.settings.pcInput = { port: input.port, label: input.label, appId: input.appId };
+      this.saveSettings();
     },
 
     /* --------------------------------------------------------- play flow */
@@ -178,6 +238,20 @@
     play: function (game, mode) {
       var self = this;
       if (this.busy) return;
+      // Know where to switch before anything starts (it may ask, the first time).
+      var ready = mode === 'hdmi' && game.installed ? this.resolvePcInput() : Promise.resolve(null);
+      ready.then(
+        function () {
+          self.launch(game, mode);
+        },
+        function () {
+          /* cancelled the input question: don't start the game */
+        }
+      );
+    },
+
+    launch: function (game, mode) {
+      var self = this;
       this.busy = true;
       this.showOverlay(t(game.installed ? 'play.opening' : 'play.installing'), game.name);
       this.api
@@ -203,15 +277,15 @@
     /** After the PC starts the game, take the TV to it. */
     switchToPc: function (mode, game) {
       var self = this;
-      var port = this.settings.hdmiPort;
+      var input = this.settings.pcInput || { port: 1, label: 'HDMI 1', appId: 'com.webos.app.hdmi1' };
       if (!game) this.showOverlay(t('play.testing'), this.modeLabel(mode));
       if (mode === 'none') {
         this.setOverlayText(t(game ? 'play.opened' : 'play.nothing'));
         this.hideOverlay(1800);
         return Promise.resolve();
       }
-      var appId = mode === 'moonlight' ? this.settings.moonlightAppId : 'com.webos.app.hdmi' + port;
-      this.setOverlayText(mode === 'moonlight' ? t('play.openingMoonlight') : t('play.switchingHdmi', { port: port }));
+      var appId = mode === 'moonlight' ? this.settings.moonlightAppId : input.appId;
+      this.setOverlayText(mode === 'moonlight' ? t('play.openingMoonlight') : t('play.switchingHdmi', { input: input.label }));
       if (!PW.Platform.isWebOS) {
         this.setOverlayText(t('play.browser', { app: appId }));
         this.hideOverlay(2500);
@@ -222,7 +296,7 @@
           self.hideOverlay(1500);
         },
         function (error) {
-          self.setOverlayText(mode === 'moonlight' ? t('play.moonlightFailed', { app: appId }) : t('play.hdmiFailed', { port: port }));
+          self.setOverlayText(mode === 'moonlight' ? t('play.moonlightFailed', { app: appId }) : t('play.hdmiFailed', { input: input.label }));
           console.warn('launch failed', error);
           self.hideOverlay(4500);
         }
@@ -282,6 +356,9 @@
   DIRECTIONS[Keys.UP] = 'up';
   DIRECTIONS[Keys.DOWN] = 'down';
 
+  var REPEAT_INTERVAL_MS = 120;
+  var lastMoveAt = 0;
+
   function isBack(keyCode) {
     return keyCode === Keys.BACK || keyCode === Keys.ESC;
   }
@@ -327,6 +404,10 @@
 
       if (DIRECTIONS[key]) {
         event.preventDefault();
+        // Holding an arrow fires keydown very fast; the TV can't redraw that often.
+        var now = Date.now();
+        if (event.repeat && now - lastMoveAt < REPEAT_INTERVAL_MS) return;
+        lastMoveAt = now;
         Nav.move(DIRECTIONS[key]);
         return;
       }
@@ -375,6 +456,20 @@
       return;
     }
     stage.style.transform = 'scale(' + scale + ')';
+  }
+
+  /** The PC input without asking: one named like a PC, or the only one connected. */
+  function guessPcInput(inputs) {
+    if (!inputs || !inputs.length) return null;
+    var connected = inputs.filter(function (input) {
+      return input.connected;
+    });
+    var named = connected.filter(function (input) {
+      return /(pc|computer|computador|desktop|windows|gaming)/i.test(input.hint || input.label);
+    });
+    if (named.length === 1) return named[0];
+    if (connected.length === 1) return connected[0];
+    return null;
   }
 
   PW.App = App;

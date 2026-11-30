@@ -48,6 +48,35 @@
     });
   }
 
+  /** HDMI inputs as the TV reports them: [{port, label, appId, connected, hint}].
+      `hint` joins every name the TV knows (label, device name, icon) for guessing the PC. */
+  function getInputs() {
+    return luna('luna://com.webos.service.eim', 'getAllInputStatus', {}).then(function (result) {
+      var devices = result.devices || result.inputSourceList || [];
+      return devices
+        .filter(function (d) {
+          return /hdmi/i.test(String(d.id || d.inputId || d.appId || ''));
+        })
+        .map(function (d) {
+          var id = String(d.id || d.inputId || '');
+          var port = Number(d.port) || parseInt(id.replace(/\D/g, ''), 10) || 0;
+          return {
+            port: port,
+            label: d.label || d.deviceName || 'HDMI ' + port,
+            appId: d.appId || 'com.webos.app.hdmi' + port,
+            connected: d.connected !== false && d.connectedStatus !== false,
+            hint: [d.label, d.deviceName, d.icon, d.iconName].join(' ')
+          };
+        })
+        .filter(function (input) {
+          return input.port > 0;
+        })
+        .sort(function (a, b) {
+          return a.port - b.port;
+        });
+    });
+  }
+
   function getDeviceName() {
     return luna('luna://com.webos.service.tv.systemproperty', 'getSystemInfo', { keys: ['modelName'] })
       .then(function (info) {
@@ -117,6 +146,7 @@
     luna: luna,
     launchApp: launchApp,
     getLocalIp: getLocalIp,
+    getInputs: getInputs,
     getDeviceName: getDeviceName,
     exitApp: exitApp
   };
