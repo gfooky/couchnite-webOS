@@ -2,6 +2,7 @@ using Playnite.SDK;
 using Playnite.SDK.Models;
 using PlayniteWebOS.Http;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -84,6 +85,73 @@ namespace PlayniteWebOS.Api
             return HttpResponse.Bytes(File.ReadAllBytes(path), MimeFor(path), CacheSeconds);
         }
 
+        /// <summary>
+        /// Sizes the TV asks for (tv/js: cover 264 in cards, 520 on the game page, backgrounds 1280,
+        /// logos 900). Keep these in sync so the warm-up below hits the same cache entries.
+        /// </summary>
+        public static readonly int[] CoverWidths = { 264, 520 };
+        public const int BackgroundWidth = 1280;
+        public const int LogoWidth = 900;
+
+        /// <summary>
+        /// Prepares the resized images of every game ahead of time, so the TV never waits for a
+        /// resize. Already-cached sizes are skipped quickly. Meant for a low-priority thread.
+        /// </summary>
+        public void Warm(IEnumerable<Game> games, ExtraMetadata extras, Func<bool> cancelled)
+        {
+            var done = 0;
+            foreach (var game in games)
+            {
+                if (cancelled())
+                {
+                    return;
+                }
+
+                try
+                {
+                    var cover = ResolveLocal(game.CoverImage);
+                    if (cover != null)
+                    {
+                        foreach (var width in CoverWidths)
+                        {
+                            GetResized(cover, width, false);
+                        }
+                    }
+
+                    var background = ResolveLocal(game.BackgroundImage);
+                    if (background != null)
+                    {
+                        GetResized(background, BackgroundWidth, false);
+                    }
+
+                    var logo = extras.PathFor(game.Id, ExtraMetadata.Logo);
+                    if (File.Exists(logo))
+                    {
+                        GetResized(logo, LogoWidth, true);
+                    }
+                }
+                catch (Exception e)
+                {
+                    logger.Debug($"Playnite webOS: warm-up skipped {game.Name}: {e.Message}");
+                }
+
+                done++;
+            }
+
+            logger.Info($"Playnite webOS: image cache ready for {done} games");
+        }
+
+        private string ResolveLocal(string fileRef)
+        {
+            if (string.IsNullOrEmpty(fileRef) || fileRef.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            var path = api.Database.GetFullFilePath(fileRef);
+            return !string.IsNullOrEmpty(path) && File.Exists(path) ? path : null;
+        }
+
         private byte[] GetResized(string path, int width, bool keepAlpha)
         {
             try
@@ -135,7 +203,7 @@ namespace PlayniteWebOS.Api
                         else
                         {
                             var parameters = new EncoderParameters(1);
-                            parameters.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 85L);
+                            parameters.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 80L);
                             bitmap.Save(output, jpegCodec, parameters);
                         }
 

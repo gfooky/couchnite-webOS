@@ -84,8 +84,11 @@
 
   /* ---------------------------------------------------------------- media */
 
+  /** Cover size requested from the PC: 220px cards, a bit more for the focus zoom. */
+  var COVER_WIDTH = 264;
+
   function cardHtml(app, game, imageWidth) {
-    var url = app.api.imageUrl(game, 'cover', imageWidth || 360);
+    var url = app.api.imageUrl(game, 'cover', imageWidth || COVER_WIDTH);
     var poster = url ? '<img alt="" data-src="' + esc(url) + '">' : '<div class="poster-fallback">' + esc(game.name) + '</div>';
     return (
       '<div class="card focusable" data-act="open" data-id="' +

@@ -151,10 +151,14 @@
       var best = null;
       var bestScore = Infinity;
       var list = this.candidates();
+      // Content that scrolls may be mid-animation (its on-screen position is not where it will
+      // settle): from outside it, only "down" may enter it, and that has its own shortcuts.
+      var outsideScroller = !from.closest('.scroll-y');
 
       for (var i = 0; i < list.length; i++) {
         var node = list[i];
         if (node === from) continue;
+        if (outsideScroller && direction !== 'down' && node.closest('.scroll-y')) continue;
         var r = node.getBoundingClientRect();
         var cx = r.left + r.width / 2;
         var cy = r.top + r.height / 2;

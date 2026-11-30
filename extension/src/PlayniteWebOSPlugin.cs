@@ -26,6 +26,11 @@ namespace PlayniteWebOS
         private ApiController controller;
         private MiniHttpServer server;
         private Timer libraryChangedDebounce;
+        private ImageService images;
+        private ExtraMetadata extras;
+        private Timer warmTimer;
+        private int warming;
+        private volatile bool stopping;
 
         public override Guid Id { get; } = Guid.Parse("3f6a2c1e-8b4d-4e7a-9c51-2d7e0f9a6b13");
 
@@ -43,15 +48,21 @@ namespace PlayniteWebOS
                 config = new ConfigStore(Path.Combine(dataPath, "config.json"));
                 pairing = new PairingManager(PlayniteApi, config);
                 events = new EventHub();
-                var images = new ImageService(PlayniteApi, Path.Combine(dataPath, "imagecache"));
-                var extras = new ExtraMetadata(PlayniteApi);
+                images = new ImageService(PlayniteApi, Path.Combine(dataPath, "imagecache"));
+                extras = new ExtraMetadata(PlayniteApi);
                 var version = GetType().Assembly.GetName().Version.ToString(3);
                 controller = new ApiController(PlayniteApi, pairing, events, images, extras, version);
 
                 server = new MiniHttpServer(config.Config.Port, controller.Handle);
                 server.Start();
 
-                libraryChangedDebounce = new Timer(_ => events.Publish("libraryUpdated", new { }), null, Timeout.Infinite, Timeout.Infinite);
+                libraryChangedDebounce = new Timer(_ =>
+                {
+                    events.Publish("libraryUpdated", new { });
+                    ScheduleWarmUp(5000);
+                }, null, Timeout.Infinite, Timeout.Infinite);
+                warmTimer = new Timer(_ => WarmUp(), null, Timeout.Infinite, Timeout.Infinite);
+                ScheduleWarmUp(20000); // after Playnite has finished starting
                 PlayniteApi.Database.Games.ItemCollectionChanged += (s, e) => LibraryChanged();
                 PlayniteApi.Database.Games.ItemUpdated += (s, e) => LibraryChanged();
 
@@ -71,6 +82,8 @@ namespace PlayniteWebOS
 
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
+            stopping = true;
+            warmTimer?.Dispose();
             libraryChangedDebounce?.Dispose();
             server?.Dispose();
             events?.Dispose();
@@ -101,6 +114,43 @@ namespace PlayniteWebOS
         public override void OnGameInstalled(OnGameInstalledEventArgs args)
         {
             events?.Publish("gameInstalled", new { id = args.Game.Id, name = args.Game.Name });
+        }
+
+        private void ScheduleWarmUp(int delayMs)
+        {
+            warmTimer?.Change(delayMs, Timeout.Infinite);
+        }
+
+        /// <summary>Resizes every game's images ahead of time, one run at a time, at low priority.</summary>
+        private void WarmUp()
+        {
+            if (stopping || Interlocked.Exchange(ref warming, 1) == 1)
+            {
+                return;
+            }
+
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var games = PlayniteApi.Database.Games.Where(g => !g.Hidden).ToList();
+                    images.Warm(games, extras, () => stopping);
+                }
+                catch (Exception e)
+                {
+                    logger.Warn(e, "Playnite webOS: image warm-up failed");
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref warming, 0);
+                }
+            })
+            {
+                IsBackground = true,
+                Priority = ThreadPriority.BelowNormal,
+                Name = "PlayniteWebOS image warm-up"
+            };
+            thread.Start();
         }
 
         private void LibraryChanged()

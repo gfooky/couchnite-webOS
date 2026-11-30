@@ -147,6 +147,9 @@
       });
   };
 
+  var ROW_CHUNK = 12; // cards built per row at a time; more are added as the focus moves right
+  var preloadedBackgrounds = {};
+
   HomeScreen.prototype.render = function () {
     var app = this.app;
     if (!app.games.length) {
@@ -155,7 +158,10 @@
       return;
     }
     var html = '';
+    this.rowData = {};
+    var self = this;
     this.buildRows().forEach(function (row) {
+      self.rowData[row.key] = row;
       html +=
         '<section class="row" data-row="' +
         esc(row.key) +
@@ -164,37 +170,74 @@
         esc(row.title) +
         ' <span class="count">' +
         row.items.length +
-        '</span></h2><div class="track">';
-      row.items.slice(0, ROW_LIMIT).forEach(function (game) {
-        html += cardHtml(app, game);
-      });
-      if (row.items.length > ROW_LIMIT && (row.filter || row.source)) {
-        html +=
-          '<div class="card more focusable" data-act="library" data-filter="' +
-          (row.filter || 'all') +
-          '" data-source="' +
-          esc(row.source || 'all') +
-          '"><div class="poster"><div class="poster-fallback">' +
-          esc(t('home.seeAll')) +
-          '<br><b>' +
-          row.items.length +
-          '</b></div></div><div class="card-title">&nbsp;</div></div>';
-      }
-      html += '</div></section>';
+        '</span></h2><div class="track"></div></section>';
     });
     this.rows.innerHTML = '<div class="scroll-inner">' + html + '</div>';
-    var self = this;
     var tracks = this.rows.querySelectorAll('.track');
-    for (var i = 0; i < tracks.length; i++) preloadTrack(tracks[i], null, 10);
-    var cards = this.rows.querySelectorAll('.card[data-id]');
-    for (var j = 0; j < cards.length; j++) {
-      cards[j].onNavFocus = function () {
-        preloadTrack(this.parentNode, this, 9);
-        self.scheduleHero(this.getAttribute('data-id'));
-      };
+    for (var i = 0; i < tracks.length; i++) {
+      tracks[i].rowKey = tracks[i].parentNode.getAttribute('data-row');
+      tracks[i].builtCount = 0;
+      this.appendCards(tracks[i]);
+      preloadTrack(tracks[i], null, 10);
     }
     var first = this.rows.querySelector('.card[data-id]');
     if (first && !this.heroGameId) this.setHero(app.gameById(first.getAttribute('data-id')));
+  };
+
+  /** Builds the next chunk of a row (up to ROW_LIMIT), then its "See all" card. */
+  HomeScreen.prototype.appendCards = function (track) {
+    var row = this.rowData[track.rowKey];
+    var limit = Math.min(row.items.length, ROW_LIMIT);
+    if (track.builtCount >= limit) return;
+    var app = this.app;
+    var self = this;
+    var html = '';
+    var next = Math.min(limit, track.builtCount + ROW_CHUNK);
+    for (var i = track.builtCount; i < next; i++) html += cardHtml(app, row.items[i]);
+    if (next === limit && row.items.length > ROW_LIMIT && (row.filter || row.source)) {
+      html +=
+        '<div class="card more focusable" data-act="library" data-filter="' +
+        (row.filter || 'all') +
+        '" data-source="' +
+        esc(row.source || 'all') +
+        '"><div class="poster"><div class="poster-fallback">' +
+        esc(t('home.seeAll')) +
+        '<br><b>' +
+        row.items.length +
+        '</b></div></div><div class="card-title">&nbsp;</div></div>';
+    }
+    var holder = document.createElement('div');
+    holder.innerHTML = html;
+    var cards = Array.prototype.slice.call(holder.children);
+    cards.forEach(function (card) {
+      track.appendChild(card);
+      if (card.hasAttribute('data-id')) card.onNavFocus = cardFocused;
+    });
+    track.builtCount = next;
+
+    function cardFocused() {
+      var index = Array.prototype.indexOf.call(track.children, this);
+      if (index >= track.builtCount - 5) self.appendCards(track);
+      preloadTrack(track, this, 9);
+      self.scheduleHero(this.getAttribute('data-id'));
+      self.preloadNeighbourBackgrounds(this);
+    }
+  };
+
+  /** Warms the browser cache with the backgrounds of the cards next to the focused one. */
+  HomeScreen.prototype.preloadNeighbourBackgrounds = function (card) {
+    var app = this.app;
+    clearTimeout(this.neighbourTimer);
+    this.neighbourTimer = setTimeout(function () {
+      [card.previousElementSibling, card.nextElementSibling].forEach(function (node) {
+        var game = node && app.gameById(node.getAttribute('data-id'));
+        var url = game && app.api.imageUrl(game, 'background', 1280);
+        if (url && !preloadedBackgrounds[url]) {
+          preloadedBackgrounds[url] = true;
+          new Image().src = url;
+        }
+      });
+    }, 400);
   };
 
   /** Re-render after a library change and keep the focus on the same game when possible. */
@@ -298,7 +341,7 @@
   HomeScreen.prototype.scheduleHeroTrailer = function (game) {
     var self = this;
     clearTimeout(this.trailerTimer);
-    if (!this.app.settings.homeTrailers) return;
+    if (!this.app.settings.homeTrailers || this.app.settings.performance) return;
     var url = this.app.api.trailerUrl(game, true);
     if (!url) return;
     this.trailerTimer = setTimeout(function () {

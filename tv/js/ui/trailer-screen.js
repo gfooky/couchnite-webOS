@@ -38,7 +38,7 @@
       'screen trailer',
       '<div class="trailer-ui">' +
         '<div class="trailer-top">' +
-        titleHtml(app, game, 'trailer-title', 700) +
+        titleHtml(app, game, 'trailer-title', 900) +
         '</div>' +
         '<div class="trailer-bottom">' +
         '<div class="trailer-state"></div>' +

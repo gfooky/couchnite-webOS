@@ -65,6 +65,7 @@
       esc(s.moonlightAppId) +
       '"></div>' +
       row('homeTrailers', t('settings.homeTrailers'), t(s.homeTrailers ? 'settings.on' : 'settings.off'), t('settings.homeTrailersHint')) +
+      row('performance', t('settings.performance'), t(s.performance ? 'settings.on' : 'settings.off'), t('settings.performanceHint')) +
       row('language', t('settings.language'), languageValue, t('settings.languageHint')) +
       row('testSwitch', t('settings.test'), '›', t('settings.testHint')) +
       row('unpair', t('settings.pc'), app.server ? app.server.name : '—', t('settings.pcHint')) +
@@ -102,6 +103,10 @@
           },
           function () {}
         );
+    },
+    performance: function () {
+      this.app.settings.performance = !this.app.settings.performance;
+      this.save('performance');
     },
     homeTrailers: function () {
       this.app.settings.homeTrailers = !this.app.settings.homeTrailers;

@@ -1392,3 +1392,26 @@ input {
   width: 72px;
   height: 72px;
 }
+
+/* Library grid: cards are absolutely placed by library.js (only the visible rows exist). */
+.grid-inner {
+  display: block;
+  padding: 0;
+}
+
+.grid-inner .card {
+  position: absolute;
+  height: 374px;
+}
+
+/* Performance mode (Settings): no transitions or animations at all. */
+body.perf *,
+body.perf *::before,
+body.perf *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+body.perf .spinner {
+  animation: spin 0.9s linear infinite !important;
+}

@@ -70,7 +70,7 @@
     var app = this.app;
     var mode = app.settings.mode;
     var altMode = mode === 'moonlight' ? 'hdmi' : 'moonlight';
-    var background = app.api.imageUrl(game, 'background', 1920) || app.api.imageUrl(game, 'cover', 900);
+    var background = app.api.imageUrl(game, 'background', 1280) || app.api.imageUrl(game, 'cover', 720);
     var cover = app.api.imageUrl(game, 'cover', 520);
 
     var stats = [];
@@ -123,7 +123,7 @@
       esc(t(game.installed ? 'game.installed' : 'game.notInstalled')) +
       (game.favorite ? ' · ' + esc(t('game.favorite')) : '') +
       '</div>' +
-      titleHtml(app, game, 'detail-title', 1100) +
+      titleHtml(app, game, 'detail-title', 900) +
       '<div class="hero-meta">' +
       metaParts(game)
         .slice(0, 3)

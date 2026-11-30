@@ -14,6 +14,7 @@
     pcInput: null, // {port, label, appId}: detected or chosen the first time you play
     moonlightAppId: 'com.limelight.webos',
     homeTrailers: true,
+    performance: false, // no animations and no trailer previews, for slower TVs
     language: 'auto' // auto (TV language) | en | pt
   };
 
@@ -31,6 +32,7 @@
       PW.Trailer.init(document.getElementById('stage'));
       this.settings = Object.assign({}, DEFAULT_SETTINGS, PW.store.get('settings', {}));
       PW.i18n.setLanguage(this.settings.language);
+      this.applyLook();
       bindInput();
 
       var saved = PW.store.get('server', null);
@@ -73,6 +75,12 @@
 
     saveSettings: function () {
       PW.store.set('settings', this.settings);
+      this.applyLook();
+    },
+
+    /** Settings that change the whole page (classes and CSS variables on <body>). */
+    applyLook: function () {
+      document.body.classList.toggle('perf', !!this.settings.performance);
     },
 
     openHome: function () {

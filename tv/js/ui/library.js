@@ -66,8 +66,7 @@
     },
     library: function () {
       // Already here: jump to the first game.
-      var first = this.grid.querySelector('.card');
-      if (first) Nav.focus(first);
+      this.focusIndex(0);
     },
     refresh: function () {
       this.app.reloadLibrary(true);
@@ -150,36 +149,113 @@
         return String(a.sortName || a.name).localeCompare(String(b.sortName || b.name), lang, { sensitivity: 'base' });
       });
     this.el.querySelector('.total').textContent = t(list.length === 1 ? 'library.count.one' : 'library.count.other', { n: list.length });
-    this.gridInner.innerHTML = list.length
-      ? list
-          .map(function (game) {
-            return cardHtml(app, game, 360);
-          })
-          .join('')
-      : '<div class="empty">' + esc(t('library.empty')) + '</div>';
+    this.list = list;
+    this.built = {};
+    this.lastIndex = 0;
+    this.gridInner.innerHTML = list.length ? '' : '<div class="empty">' + esc(t('library.empty')) + '</div>';
+    this.gridInner.style.height = list.length ? GRID_TOP + Math.ceil(list.length / COLUMNS) * ROW_STEP + GRID_BOTTOM + 'px' : '';
     Nav.resetScroll(this.grid);
-    if (this.observer) this.observer.disconnect();
-    this.observer = lazyImages(this.gridInner, this.grid);
+    this.renderWindow(0);
+  };
+
+  /* The grid only builds the cards around the focus (a few rows up and down); the rest are
+     empty space with the right height, so the TV never holds hundreds of cards and images. */
+  var COLUMNS = 7;
+  var COL_STEP = 256; // 220px card + 36px gap
+  var ROW_STEP = 414; // 374px card + 40px gap
+  var GRID_TOP = 24;
+  var GRID_LEFT = 96;
+  var GRID_BOTTOM = 120;
+  var ROWS_AROUND = 3;
+
+  LibraryScreen.prototype.renderWindow = function (centerIndex) {
+    if (!this.list || !this.list.length) return;
+    var app = this.app;
+    var centerRow = Math.floor(centerIndex / COLUMNS);
+    var first = Math.max(0, (centerRow - ROWS_AROUND) * COLUMNS);
+    var last = Math.min(this.list.length - 1, (centerRow + ROWS_AROUND + 2) * COLUMNS - 1);
+    var built = this.built;
+    Object.keys(built).forEach(function (key) {
+      var index = Number(key);
+      if (index < first || index > last) {
+        if (built[key] !== Nav.current) {
+          built[key].parentNode.removeChild(built[key]);
+          delete built[key];
+        }
+      }
+    });
+    var holder = document.createElement('div');
+    for (var i = first; i <= last; i++) {
+      if (built[i]) continue;
+      holder.innerHTML = cardHtml(app, this.list[i]);
+      var card = holder.firstChild;
+      card.setAttribute('data-index', i);
+      card.style.top = GRID_TOP + Math.floor(i / COLUMNS) * ROW_STEP + 'px';
+      card.style.left = GRID_LEFT + (i % COLUMNS) * COL_STEP + 'px';
+      this.gridInner.appendChild(card);
+      loadImage(card.querySelector('img[data-src]'));
+      built[i] = card;
+    }
+  };
+
+  LibraryScreen.prototype.focusIndex = function (index) {
+    if (!this.list || !this.list.length) return false;
+    index = Math.max(0, Math.min(this.list.length - 1, index));
+    this.renderWindow(index);
+    this.lastIndex = index;
+    Nav.focus(this.built[index]);
+    return true;
+  };
+
+  /** Arrow keys inside the grid move by list position (cards may not be built yet). */
+  LibraryScreen.prototype.onKey = function (keyCode) {
+    var Keys = PW.Keys;
+    var node = Nav.current;
+    if (!node) return false;
+    if (keyCode === Keys.DOWN && node.closest('.source-chips')) return this.focusIndex(this.lastIndex || 0);
+    if (!node.hasAttribute('data-index')) return false;
+    var index = Number(node.getAttribute('data-index'));
+    var count = this.list.length;
+    var column = index % COLUMNS;
+    if (keyCode === Keys.LEFT) return column > 0 ? this.focusIndex(index - 1) : true;
+    if (keyCode === Keys.RIGHT) return column < COLUMNS - 1 && index + 1 < count ? this.focusIndex(index + 1) : true;
+    if (keyCode === Keys.DOWN) {
+      if (index + COLUMNS < count) return this.focusIndex(index + COLUMNS);
+      var lastRow = Math.floor((count - 1) / COLUMNS);
+      return Math.floor(index / COLUMNS) < lastRow ? this.focusIndex(count - 1) : true;
+    }
+    if (keyCode === Keys.UP) {
+      if (index - COLUMNS >= 0) return this.focusIndex(index - COLUMNS);
+      this.lastIndex = index;
+      var chip = this.el.querySelector('.source-chips .chip.active');
+      if (chip) Nav.focus(chip);
+      return true;
+    }
+    return false;
   };
 
   LibraryScreen.prototype.refresh = function () {
     var focusedId = Nav.current && Nav.current.getAttribute('data-id');
+    var inGrid = Nav.current && Nav.current.hasAttribute('data-index');
     this.render();
-    if (Screens.current() === this && focusedId) Nav.focusFirst(this.grid.querySelector('[data-id="' + focusedId + '"]'));
+    if (Screens.current() !== this || !inGrid) return;
+    var index = 0;
+    for (var i = 0; i < this.list.length; i++) {
+      if (this.list[i].id === focusedId) index = i;
+    }
+    this.focusIndex(index);
   };
 
   LibraryScreen.prototype.onShow = function () {
-    if (!this.lastFocus) this.lastFocus = this.grid.querySelector('.card') || this.el.querySelector('.status-chips .chip.active');
+    var self = this;
     var target = this.lastFocus;
     setTimeout(function () {
-      if (target) Nav.focus(target);
+      if (target && self.el.contains(target)) Nav.focus(target);
+      else if (!self.focusIndex(self.lastIndex || 0)) Nav.focusFirst(self.el.querySelector('.status-chips .chip.active'));
     }, 0);
   };
 
-  LibraryScreen.prototype.destroy = function () {
-    if (this.observer) this.observer.disconnect();
-  };
-
+  LibraryScreen.prototype.destroy = function () {};
 
   PW.LibraryScreen = LibraryScreen;
 })();
