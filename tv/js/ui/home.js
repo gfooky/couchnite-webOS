@@ -325,8 +325,11 @@
     var self = this;
     if (url) {
       var image = new Image();
+      image.crossOrigin = 'anonymous'; // lets the canvas read it for the tint (the PC sends CORS headers)
       image.onload = function () {
         if (self.heroGameId !== game.id) return;
+        var tint = PW.ui.shadeColor(image, url);
+        if (tint) self.el.style.setProperty('--shade-rgb', tint);
         next.style.backgroundImage = 'url("' + url + '")';
         next.classList.toggle('blurred', !game.background);
         next.classList.add('visible');

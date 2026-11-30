@@ -68,6 +68,7 @@
       row('homeTrailers', t('settings.homeTrailers'), t(s.homeTrailers ? 'settings.on' : 'settings.off'), t('settings.homeTrailersHint')) +
       row('performance', t('settings.performance'), t(s.performance ? 'settings.on' : 'settings.off'), t('settings.performanceHint')) +
       row('clock', t('settings.clock'), s.clock === 'off' ? t('settings.off') : s.clock, t('settings.clockHint')) +
+      row('screensaver', t('settings.screensaver'), s.screensaver > 0 ? t('settings.minutes', { n: s.screensaver }) : t('settings.off'), t('settings.screensaverHint')) +
       row('language', t('settings.language'), languageValue, t('settings.languageHint')) +
       row('testSwitch', t('settings.test'), '›', t('settings.testHint')) +
       row('unpair', t('settings.pc'), app.server ? app.server.name : '—', t('settings.pcHint')) +
@@ -111,6 +112,13 @@
       var s = this.app.settings;
       s.waitForGame = order[(order.indexOf(Number(s.waitForGame)) + 1) % order.length];
       this.save('wait');
+    },
+    screensaver: function () {
+      var order = [0, 3, 5, 10, 20];
+      var s = this.app.settings;
+      s.screensaver = order[(order.indexOf(Number(s.screensaver)) + 1) % order.length];
+      this.save('screensaver');
+      PW.Screensaver.poke();
     },
     clock: function () {
       var order = ['24h', '12h', 'off'];

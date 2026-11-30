@@ -87,6 +87,56 @@
   /** Cover size requested from the PC: 220px cards, a bit more for the focus zoom. */
   var COVER_WIDTH = 264;
 
+  /** Shown over the cover while the card has focus: time played and store. */
+  function cardInfoHtml(game) {
+    var parts = [];
+    var played = PW.formatPlaytime(game.playtime);
+    parts.push(played ? t('game.played', { time: played }) : t('detail.neverPlayed'));
+    if (game.source) parts.push(game.source);
+    return '<div class="card-info">' + esc(parts.join(' · ')) + '</div>';
+  }
+
+  var colorCache = {};
+
+  /**
+   * Average color of an image (sampled tiny on a canvas), darkened to sit behind text.
+   * Returns "r, g, b" for CSS rgba(var(--shade-rgb), a), or null if the image can't be read.
+   */
+  function shadeColor(image, url) {
+    if (url && colorCache[url]) return colorCache[url];
+    try {
+      var canvas = document.createElement('canvas');
+      canvas.width = 24;
+      canvas.height = 14;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0, 24, 14);
+      var data = ctx.getImageData(0, 0, 24, 14).data;
+      var r = 0;
+      var g = 0;
+      var b = 0;
+      var weight = 0;
+      for (var i = 0; i < data.length; i += 4) {
+        // favour colourful pixels over greys, so the tint has some character
+        var max = Math.max(data[i], data[i + 1], data[i + 2]);
+        var min = Math.min(data[i], data[i + 1], data[i + 2]);
+        var w = 1 + (max - min) / 32;
+        r += data[i] * w;
+        g += data[i + 1] * w;
+        b += data[i + 2] * w;
+        weight += w;
+      }
+      // mix with the app background (12, 14, 19) so text stays readable
+      var mix = function (value, base) {
+        return Math.round((value / weight) * 0.32 + base * 0.68);
+      };
+      var result = mix(r, 12) + ', ' + mix(g, 14) + ', ' + mix(b, 19);
+      if (url) colorCache[url] = result;
+      return result;
+    } catch (e) {
+      return null; // canvas tainted or not supported
+    }
+  }
+
   function cardHtml(app, game, imageWidth) {
     var url = app.api.imageUrl(game, 'cover', imageWidth || COVER_WIDTH);
     var poster = url ? '<img alt="" data-src="' + esc(url) + '">' : '<div class="poster-fallback">' + esc(game.name) + '</div>';
@@ -97,6 +147,7 @@
       '<div class="poster">' +
       poster +
       (game.installed ? '' : '<span class="badge">' + esc(t('game.notInstalled')) + '</span>') +
+      cardInfoHtml(game) +
       '</div>' +
       '<div class="card-title">' +
       esc(game.name) +
@@ -269,6 +320,7 @@
   PW.ui = {
     bindActions: bindActions,
     cardHtml: cardHtml,
+    shadeColor: shadeColor,
     ICONS: ICONS,
     titleHtml: titleHtml,
     loadImage: loadImage,

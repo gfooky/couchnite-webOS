@@ -58,6 +58,20 @@
     PW.Trailer.stop();
   };
 
+  /** Tints the page with the color of the game's artwork. */
+  DetailScreen.prototype.applyTint = function (url) {
+    var self = this;
+    if (!url || this.tintUrl === url) return;
+    this.tintUrl = url;
+    var image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = function () {
+      var tint = PW.ui.shadeColor(image, url);
+      if (tint) self.el.style.setProperty('--shade-rgb', tint);
+    };
+    image.src = url;
+  };
+
   DetailScreen.prototype.rerender = function () {
     var focusedAct = Nav.current && Nav.current.getAttribute('data-act');
     this.render(this.game, false);
@@ -156,6 +170,7 @@
       '</div>' +
       (people.length ? '<div class="people">' + people.join('<span class="sep"></span>') + '</div>' : '') +
       '</div></div>';
+    this.applyTint(background);
   };
 
   DetailScreen.prototype.actions = {

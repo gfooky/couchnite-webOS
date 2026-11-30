@@ -17,7 +17,8 @@
     performance: false, // no animations and no trailer previews, for slower TVs
     language: 'auto', // auto (TV language) | en | pt
     waitForGame: 45, // seconds to wait for the game to open before switching inputs (0 = no wait)
-    clock: '24h' // 24h | 12h | off
+    clock: '24h', // 24h | 12h | off
+    screensaver: 5 // minutes idle before the artwork slideshow (0 = off)
   };
 
   var App = {
@@ -37,6 +38,7 @@
       this.applyLook();
       bindInput();
       this.startClock();
+      PW.Screensaver.init(this, document.getElementById('stage'));
 
       var saved = PW.store.get('server', null);
       if (!saved || !saved.token) {
@@ -577,6 +579,14 @@
       var editing = active && active.tagName === 'INPUT';
       var screen = Screens.current();
 
+      // The screensaver eats the key that wakes the app up.
+      if (PW.Screensaver.active) {
+        event.preventDefault();
+        PW.Screensaver.hide();
+        return;
+      }
+      PW.Screensaver.poke();
+
       if (App.overlayVisible()) {
         event.preventDefault();
         if (App.overlayKeys) App.overlayKeys(key);
@@ -634,6 +644,11 @@
     });
 
     // Magic Remote / mouse: pointing at something focuses it.
+    document.addEventListener('mousemove', function () {
+      if (PW.Screensaver.active) PW.Screensaver.hide();
+      else PW.Screensaver.poke();
+    });
+
     document.addEventListener('mouseover', function (event) {
       var node = event.target.closest('.focusable');
       if (node && Nav.scope && Nav.scope.contains(node) && node !== Nav.current) Nav.focus(node, { noScroll: true });
