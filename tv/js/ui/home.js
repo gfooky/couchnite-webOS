@@ -1,0 +1,337 @@
+/* Home screen: hero with the focused game (and its trailer) and rows of games. */
+(function () {
+  'use strict';
+  var PW = window.PW;
+  var el = PW.el;
+  var esc = PW.esc;
+  var t = PW.t;
+  var Nav = PW.Nav;
+  var Screens = PW.Screens;
+  var ui = PW.ui;
+  var bindActions = ui.bindActions;
+  var cardHtml = ui.cardHtml;
+  var ICONS = ui.ICONS;
+  var titleHtml = ui.titleHtml;
+  var loadImage = ui.loadImage;
+  var preloadTrack = ui.preloadTrack;
+  var lazyImages = ui.lazyImages;
+  var clock = ui.clock;
+  var LOCAL_SOURCE = ui.LOCAL_SOURCE;
+  var sourceOf = ui.sourceOf;
+  var sourceLabel = ui.sourceLabel;
+  var sourceBadge = ui.sourceBadge;
+  var sourcesOf = ui.sourcesOf;
+  var metaParts = ui.metaParts;
+  var topbarHtml = ui.topbarHtml;
+
+  /* ----------------------------------------------------------------- home */
+
+  var ROW_LIMIT = 30;
+  var HERO_TRAILER_DELAY_MS = 2500;
+
+  function HomeScreen(app) {
+    this.app = app;
+    this.heroLayer = 0;
+    this.heroGameId = null;
+    this.el = el(
+      'div',
+      'screen home',
+      '<div class="hero">' +
+        '<div class="hero-bg"></div><div class="hero-bg"></div>' +
+        '<div class="hero-shade"></div>' +
+        '<div class="hero-info"><div class="hero-kicker"></div><div class="hero-heading"></div>' +
+        '<div class="hero-meta"></div><div class="hero-genres"></div></div>' +
+        '</div>' +
+        topbarHtml('home') +
+        '<div class="rows scroll-y" data-snap-rows data-scroll-pad="0"></div>'
+    );
+    this.rows = this.el.querySelector('.rows');
+    this.heroLayers = this.el.querySelectorAll('.hero-bg');
+    this.trailerMode = 'hero';
+    bindActions(this);
+    this.render();
+  }
+
+  HomeScreen.prototype.actions = {
+    home: function () {
+      // Already home: jump back to the first row.
+      var first = this.rows.querySelector('.card');
+      if (first) Nav.focus(first.closest('.track').lastFocused || first);
+    },
+    open: function (node) {
+      this.app.openDetail(node.getAttribute('data-id'));
+    },
+    library: function (node) {
+      this.app.openLibrary(node.getAttribute('data-filter') || 'all', node.getAttribute('data-source') || 'all');
+    },
+    refresh: function () {
+      this.app.reloadLibrary(true);
+    },
+    settings: function () {
+      Screens.push(new PW.SettingsScreen(this.app));
+    }
+  };
+
+  HomeScreen.prototype.buildRows = function () {
+    var games = this.app.games;
+    function newestFirst(field) {
+      return function (a, b) {
+        var x = a[field] || '';
+        var y = b[field] || '';
+        return x === y ? 0 : x < y ? 1 : -1;
+      };
+    }
+    var rows = [];
+    rows.push({
+      key: 'continue',
+      items: games
+        .filter(function (g) {
+          return g.lastActivity;
+        })
+        .sort(newestFirst('lastActivity'))
+    });
+    rows.push({
+      key: 'favorites',
+      filter: 'favorite',
+      items: games.filter(function (g) {
+        return g.favorite;
+      })
+    });
+    rows.push({
+      key: 'installed',
+      filter: 'installed',
+      items: games.filter(function (g) {
+        return g.installed;
+      })
+    });
+    rows.push({ key: 'added', items: games.slice().sort(newestFirst('added')) });
+
+    // One row per library (Steam, Epic, GOG, … and Local): recently played first, then A–Z.
+    var lang = PW.i18n.current() === 'pt' ? 'pt-BR' : 'en';
+    sourcesOf(games).forEach(function (entry) {
+      rows.push({
+        key: 'source:' + entry.source,
+        title: sourceLabel(entry.source),
+        source: entry.source,
+        items: games
+          .filter(function (g) {
+            return sourceOf(g) === entry.source;
+          })
+          .sort(function (a, b) {
+            var x = a.lastActivity || '';
+            var y = b.lastActivity || '';
+            if (x !== y) return x < y ? 1 : -1;
+            return String(a.sortName || a.name).localeCompare(String(b.sortName || b.name), lang, { sensitivity: 'base' });
+          })
+      });
+    });
+
+    rows.push({
+      key: 'mostPlayed',
+      items: games
+        .filter(function (g) {
+          return g.playtime > 3600;
+        })
+        .sort(function (a, b) {
+          return b.playtime - a.playtime;
+        })
+    });
+    var titles = { continue: 'row.continue', favorites: 'row.favorites', installed: 'row.installed', added: 'row.added', mostPlayed: 'row.mostPlayed' };
+    return rows
+      .filter(function (row) {
+        return row.items.length > 0;
+      })
+      .map(function (row) {
+        if (!row.title) row.title = t(titles[row.key]);
+        return row;
+      });
+  };
+
+  HomeScreen.prototype.render = function () {
+    var app = this.app;
+    if (!app.games.length) {
+      this.rows.innerHTML = '<div class="empty">' + esc(t('home.empty')) + '</div>';
+      this.setHero(null);
+      return;
+    }
+    var html = '';
+    this.buildRows().forEach(function (row) {
+      html +=
+        '<section class="row" data-row="' +
+        esc(row.key) +
+        '"><h2>' +
+        (row.source ? sourceBadge(row.source) : '') +
+        esc(row.title) +
+        ' <span class="count">' +
+        row.items.length +
+        '</span></h2><div class="track">';
+      row.items.slice(0, ROW_LIMIT).forEach(function (game) {
+        html += cardHtml(app, game);
+      });
+      if (row.items.length > ROW_LIMIT && (row.filter || row.source)) {
+        html +=
+          '<div class="card more focusable" data-act="library" data-filter="' +
+          (row.filter || 'all') +
+          '" data-source="' +
+          esc(row.source || 'all') +
+          '"><div class="poster"><div class="poster-fallback">' +
+          esc(t('home.seeAll')) +
+          '<br><b>' +
+          row.items.length +
+          '</b></div></div><div class="card-title">&nbsp;</div></div>';
+      }
+      html += '</div></section>';
+    });
+    this.rows.innerHTML = '<div class="scroll-inner">' + html + '</div>';
+    var self = this;
+    var tracks = this.rows.querySelectorAll('.track');
+    for (var i = 0; i < tracks.length; i++) preloadTrack(tracks[i], null, 10);
+    var cards = this.rows.querySelectorAll('.card[data-id]');
+    for (var j = 0; j < cards.length; j++) {
+      cards[j].onNavFocus = function () {
+        preloadTrack(this.parentNode, this, 9);
+        self.scheduleHero(this.getAttribute('data-id'));
+      };
+    }
+    var first = this.rows.querySelector('.card[data-id]');
+    if (first && !this.heroGameId) this.setHero(app.gameById(first.getAttribute('data-id')));
+  };
+
+  /** Re-render after a library change and keep the focus on the same game when possible. */
+  HomeScreen.prototype.refresh = function () {
+    var current = Nav.current;
+    var focusedId = current && current.getAttribute('data-id');
+    var focusedRow = current && current.closest('.row') ? current.closest('.row').getAttribute('data-row') : null;
+    var wasOnTop = current && !current.closest('.rows');
+    this.render(); // the hero (and its trailer) stays as it is
+    if (Screens.current() !== this || wasOnTop) return;
+    var target = null;
+    if (focusedId) {
+      var row = focusedRow ? this.rows.querySelector('[data-row="' + focusedRow + '"]') : null;
+      if (row) target = row.querySelector('[data-id="' + focusedId + '"]');
+      if (!target) target = this.rows.querySelector('[data-id="' + focusedId + '"]');
+    }
+    Nav.focusFirst(target);
+  };
+
+  HomeScreen.prototype.onShow = function () {
+    var self = this;
+    if (!this.lastFocus) this.lastFocus = this.rows.querySelector('.card');
+    // Coming back from this game's page with its trailer still playing: keep it going here.
+    var kept = PW.Trailer.claimParked(this, this.heroGameId);
+    setTimeout(function () {
+      if (self.lastFocus && self.el.contains(self.lastFocus)) Nav.focus(self.lastFocus);
+      var game = self.app.gameById(self.heroGameId);
+      if (game && !kept) self.scheduleHeroTrailer(game);
+    }, 0);
+  };
+
+  /** The app came back to the foreground: restart the preview of the current hero. */
+  HomeScreen.prototype.onResume = function () {
+    var game = this.app.gameById(this.heroGameId);
+    if (game && PW.Trailer.owner !== this) this.scheduleHeroTrailer(game);
+  };
+
+  HomeScreen.prototype.onHide = function () {
+    clearTimeout(this.heroTimer);
+    clearTimeout(this.trailerTimer);
+  };
+
+  HomeScreen.prototype.onTrailerEnded = function () {
+    PW.Trailer.stop();
+  };
+
+  HomeScreen.prototype.scheduleHero = function (id) {
+    var self = this;
+    clearTimeout(this.heroTimer);
+    this.heroTimer = setTimeout(function () {
+      self.setHero(self.app.gameById(id));
+    }, 180);
+  };
+
+  HomeScreen.prototype.setHero = function (game) {
+    var info = this.el.querySelector('.hero-info');
+    if (!game) {
+      info.classList.add('hidden');
+      this.stopHeroVideo();
+      return;
+    }
+    info.classList.remove('hidden');
+    if (this.heroGameId === game.id) return;
+    this.heroGameId = game.id;
+    this.stopHeroVideo();
+
+    this.el.querySelector('.hero-heading').innerHTML = titleHtml(this.app, game, 'hero-title', 900);
+    this.el.querySelector('.hero-kicker').textContent = game.lastActivity
+      ? t('game.playedWhen', { when: PW.formatRelative(game.lastActivity) })
+      : t(game.installed ? 'game.installed' : 'game.notInstalled');
+    this.el.querySelector('.hero-meta').innerHTML = metaParts(game)
+      .map(function (part) {
+        return '<span>' + esc(part) + '</span>';
+      })
+      .join('');
+    this.el.querySelector('.hero-genres').textContent = (game.genres || []).slice(0, 4).join(' · ');
+
+    var url = this.app.api.imageUrl(game, 'background', 1280) || this.app.api.imageUrl(game, 'cover', 720);
+    var layers = this.heroLayers;
+    var next = layers[1 - this.heroLayer];
+    var current = layers[this.heroLayer];
+    var self = this;
+    if (url) {
+      var image = new Image();
+      image.onload = function () {
+        if (self.heroGameId !== game.id) return;
+        next.style.backgroundImage = 'url("' + url + '")';
+        next.classList.toggle('blurred', !game.background);
+        next.classList.add('visible');
+        current.classList.remove('visible');
+        self.heroLayer = 1 - self.heroLayer;
+      };
+      image.src = url;
+    } else {
+      current.classList.remove('visible');
+    }
+    this.scheduleHeroTrailer(game);
+  };
+
+  /** After the focus rests on a game for a moment, play its trailer muted behind the hero. */
+  HomeScreen.prototype.scheduleHeroTrailer = function (game) {
+    var self = this;
+    clearTimeout(this.trailerTimer);
+    if (!this.app.settings.homeTrailers) return;
+    var url = this.app.api.trailerUrl(game, true);
+    if (!url) return;
+    this.trailerTimer = setTimeout(function () {
+      if (self.heroGameId !== game.id || Screens.current() !== self) return;
+      PW.Trailer.attach(self, true);
+      PW.Trailer.load(game.id, url, true);
+    }, HERO_TRAILER_DELAY_MS);
+  };
+
+  HomeScreen.prototype.stopHeroVideo = function () {
+    clearTimeout(this.trailerTimer);
+    if (PW.Trailer.owner === this) PW.Trailer.stop();
+  };
+
+  HomeScreen.prototype.onBack = function () {
+    // Back from the rows jumps to the first row, then to the top bar; from the top bar it leaves the app.
+    if (Nav.current && Nav.current.closest('.rows')) {
+      var firstRowCard = this.rows.querySelector('.card');
+      if (firstRowCard && Nav.current.closest('.row') !== firstRowCard.closest('.row')) {
+        Nav.focus(firstRowCard.closest('.track').lastFocused || firstRowCard);
+      } else {
+        Nav.focus(this.el.querySelector('.topnav .pill'));
+      }
+      return true;
+    }
+    return false;
+  };
+
+  HomeScreen.prototype.destroy = function () {
+    clearTimeout(this.heroTimer);
+    clearTimeout(this.trailerTimer);
+  };
+
+
+  PW.HomeScreen = HomeScreen;
+})();

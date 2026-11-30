@@ -1,0 +1,277 @@
+/* Shared UI pieces: the screen stack, cards, titles/logos, images, library icons, top bar.
+   Each screen lives in its own file in this folder and reads these from PW.ui. */
+(function () {
+  'use strict';
+  var PW = (window.PW = window.PW || {});
+  var el = PW.el;
+  var esc = PW.esc;
+  var t = PW.t;
+  var Nav = PW.Nav;
+
+  /* ---------------------------------------------------------------- stack */
+
+  var Screens = {
+    stack: [],
+    root: null,
+
+    init: function (root) {
+      this.root = root;
+    },
+
+    current: function () {
+      return this.stack[this.stack.length - 1] || null;
+    },
+
+    /** Overlay screens (dialogs) sit on top of the current one without hiding it. */
+    push: function (screen) {
+      var previous = this.current();
+      if (previous) {
+        previous.lastFocus = Nav.current;
+        if (!screen.overlay) {
+          previous.el.classList.add('hidden');
+          if (previous.onHide) previous.onHide();
+        }
+      }
+      this.stack.push(screen);
+      this.root.appendChild(screen.el);
+      // A new full screen that didn't take the trailer in its constructor ends it.
+      if (!screen.overlay && PW.Trailer.owner && PW.Trailer.owner !== screen) PW.Trailer.stop();
+      this.activate(screen, null);
+    },
+
+    pop: function () {
+      if (this.stack.length <= 1) return false;
+      var screen = this.stack.pop();
+      if (PW.Trailer.owner === screen) PW.Trailer.park();
+      if (screen.onHide) screen.onHide();
+      if (screen.destroy) screen.destroy();
+      this.root.removeChild(screen.el);
+      var previous = this.current();
+      previous.el.classList.remove('hidden');
+      this.activate(previous, previous.lastFocus); // its onShow may take the parked trailer
+      if (PW.Trailer.parked) PW.Trailer.stop();
+      return true;
+    },
+
+    reset: function (screen) {
+      PW.Trailer.stop();
+      while (this.stack.length) {
+        var old = this.stack.pop();
+        if (old.onHide) old.onHide();
+        if (old.destroy) old.destroy();
+        if (old.el.parentNode) old.el.parentNode.removeChild(old.el);
+      }
+      this.push(screen);
+    },
+
+    activate: function (screen, focusNode) {
+      Nav.clear();
+      Nav.setScope(screen.el);
+      if (screen.onShow) screen.onShow();
+      Nav.focusFirst(focusNode);
+    }
+  };
+
+  /** Click delegation: every [data-act] inside a screen calls screen.actions[act](node). */
+  function bindActions(screen) {
+    screen.el.addEventListener('click', function (event) {
+      var node = event.target.closest('[data-act]');
+      if (!node || !screen.el.contains(node)) return;
+      var handler = screen.actions && screen.actions[node.getAttribute('data-act')];
+      if (handler) handler.call(screen, node, event);
+    });
+  }
+
+  /* ---------------------------------------------------------------- media */
+
+  function cardHtml(app, game, imageWidth) {
+    var url = app.api.imageUrl(game, 'cover', imageWidth || 360);
+    var poster = url ? '<img alt="" data-src="' + esc(url) + '">' : '<div class="poster-fallback">' + esc(game.name) + '</div>';
+    return (
+      '<div class="card focusable" data-act="open" data-id="' +
+      esc(game.id) +
+      '">' +
+      '<div class="poster">' +
+      poster +
+      (game.installed ? '' : '<span class="badge">' + esc(t('game.notInstalled')) + '</span>') +
+      '</div>' +
+      '<div class="card-title">' +
+      esc(game.name) +
+      '</div></div>'
+    );
+  }
+
+  /* Button icons as SVG: TV fonts lack many symbol characters (e.g. the install arrow). */
+  var ICONS = {
+    play: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.4-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg>',
+    install: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3zM4 18h16v2H4v-2z"/></svg>',
+    trailer: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v10h16V7H4zm6 2.5 5 2.5-5 2.5v-5z"/></svg>',
+    pause: '<svg class="state-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'
+  };
+
+  /** Title as the game's logo when Extra Metadata Loader has one. While the logo loads its
+      space stays empty (no flash of the name); the name only shows if there is no logo or
+      it fails to load. */
+  function titleHtml(app, game, className, logoWidth) {
+    var logo = app.api.imageUrl(game, 'logo', logoWidth);
+    var text = '<h1 class="' + className + '">' + esc(game.name) + '</h1>';
+    if (!logo) return text;
+    return (
+      '<div class="title-logo ' +
+      className +
+      '-logo"><img alt="' +
+      esc(game.name) +
+      '" src="' +
+      esc(logo) +
+      '" onload="this.parentNode.classList.add(\'ready\')" onerror="this.parentNode.classList.add(\'failed\')"></div>' +
+      text.replace('<h1 class="', '<h1 class="logo-fallback ')
+    );
+  }
+
+  function loadImage(img) {
+    if (!img || !img.hasAttribute('data-src')) return;
+    img.onerror = function () {
+      var poster = img.parentNode;
+      var card = img.closest('.card');
+      if (poster && card) {
+        poster.innerHTML = '<div class="poster-fallback">' + esc(card.querySelector('.card-title').textContent) + '</div>';
+      }
+    };
+    img.onload = function () {
+      img.classList.add('loaded');
+    };
+    img.src = img.getAttribute('data-src');
+    img.removeAttribute('data-src');
+  }
+
+  /** Home rows: load the first cards now, and the next ones ahead of the focus. */
+  function preloadTrack(track, fromCard, count) {
+    var cards = track.children;
+    var start = fromCard ? Array.prototype.indexOf.call(cards, fromCard) : 0;
+    for (var i = Math.max(0, start); i < cards.length && i < start + count; i++) {
+      loadImage(cards[i].querySelector('img[data-src]'));
+    }
+  }
+
+  /** Library grid: loads <img data-src> when it nears the visible area of `root`. */
+  function lazyImages(container, root) {
+    var images = container.querySelectorAll('img[data-src]');
+    if (typeof IntersectionObserver === 'undefined') {
+      for (var i = 0; i < images.length; i++) loadImage(images[i]);
+      return null;
+    }
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            observer.unobserve(entry.target);
+            loadImage(entry.target);
+          }
+        });
+      },
+      { root: root || null, rootMargin: '600px 900px' }
+    );
+    for (var j = 0; j < images.length; j++) observer.observe(images[j]);
+    return observer;
+  }
+
+  function clock(seconds) {
+    seconds = Math.max(0, Math.floor(seconds || 0));
+    var s = seconds % 60;
+    return Math.floor(seconds / 60) + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  /** Library ("source") of a game; games without one are "Local". */
+  var LOCAL_SOURCE = '__local';
+  function sourceOf(game) {
+    return game.source || LOCAL_SOURCE;
+  }
+  function sourceLabel(source) {
+    return source === LOCAL_SOURCE ? t('source.local') : source;
+  }
+  var LOCAL_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6v2h3v2H7v-2h3v-2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v9h16V6H4z"/></svg>';
+
+  var STORE_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 6V5a5 5 0 0 1 10 0v1h3a1 1 0 0 1 1 1l-1 13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2L3 7a1 1 0 0 1 1-1h3zm2 0h6V5a3 3 0 0 0-6 0v1z"/></svg>';
+
+  /** Monochrome icon of a library (Simple Icons), a PC for Local, a shopping bag for others. */
+  function sourceBadge(source) {
+    var icon = source === LOCAL_SOURCE ? LOCAL_ICON : PW.sourceIcon(source) || STORE_ICON;
+    return '<span class="source-icon">' + icon + '</span>';
+  }
+
+  /** [{source, count}] sorted by number of games. */
+  function sourcesOf(games) {
+    var counts = {};
+    games.forEach(function (g) {
+      var s = sourceOf(g);
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    return Object.keys(counts)
+      .map(function (s) {
+        return { source: s, count: counts[s] };
+      })
+      .sort(function (a, b) {
+        return b.count - a.count || sourceLabel(a.source).localeCompare(sourceLabel(b.source));
+      });
+  }
+
+  function metaParts(game) {
+    var parts = [];
+    if (game.platforms && game.platforms.length) parts.push(game.platforms[0]);
+    if (game.source) parts.push(game.source);
+    if (game.releaseYear) parts.push(String(game.releaseYear));
+    var playtime = PW.formatPlaytime(game.playtime);
+    if (playtime) parts.push(t('game.played', { time: playtime }));
+    return parts;
+  }
+
+
+  var REFRESH_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';
+  var SETTINGS_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>';
+
+  /** Top bar shared by Home and Library. `active` is "home" or "library". */
+  function topbarHtml(active) {
+    function tab(act, label) {
+      return '<button class="pill focusable' + (act === active ? ' active' : '') + '" data-act="' + act + '">' + esc(t(label)) + '</button>';
+    }
+    function iconButton(act, label, icon) {
+      return '<button class="icon-btn focusable" data-act="' + act + '" aria-label="' + esc(t(label)) + '">' + icon + '</button>';
+    }
+    return (
+      '<header class="topbar">' +
+      '<nav class="topnav">' +
+      tab('home', 'home.home') +
+      tab('library', 'home.library') +
+      '</nav>' +
+      '<div class="topbar-actions">' +
+      iconButton('refresh', 'home.refresh', REFRESH_ICON) +
+      iconButton('settings', 'home.settings', SETTINGS_ICON) +
+      '</div>' +
+      '</header>'
+    );
+  }
+
+
+  PW.Screens = Screens;
+  PW.ui = {
+    bindActions: bindActions,
+    cardHtml: cardHtml,
+    ICONS: ICONS,
+    titleHtml: titleHtml,
+    loadImage: loadImage,
+    preloadTrack: preloadTrack,
+    lazyImages: lazyImages,
+    clock: clock,
+    LOCAL_SOURCE: LOCAL_SOURCE,
+    sourceOf: sourceOf,
+    sourceLabel: sourceLabel,
+    sourceBadge: sourceBadge,
+    sourcesOf: sourcesOf,
+    metaParts: metaParts,
+    topbarHtml: topbarHtml
+  };
+})();
