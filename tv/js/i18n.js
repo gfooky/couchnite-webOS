@@ -50,7 +50,7 @@
 
       'game.installed': 'Installed',
       'game.notInstalled': 'Not installed',
-      'game.favorite': '★ Favorite',
+      'game.favorite': 'Favorite',
       'game.playedWhen': 'Played {when}',
       'game.played': '{time} played',
 
@@ -81,7 +81,7 @@
       'detail.loading': 'Loading…',
       'detail.noDescription': 'No description.',
 
-      'trailer.hint': 'OK pause · ◀ ▶ 10 s · Back to exit',
+      'trailer.hint': 'OK pause · Left/Right 10 s · Back to exit',
       'trailer.error': 'Could not play this trailer.',
       'trailer.resumeTitle': 'The trailer is already playing',
       'trailer.resume': 'Continue from {time}',
@@ -134,7 +134,7 @@
       'app.connecting': 'Connecting',
       'app.searching': 'Looking for your PC on the network',
       'toast.libraryUpdated': 'Library updated: {n} games.',
-      'toast.started': '▶ {name} opened on the PC',
+      'toast.started': '{name} opened on the PC',
       'toast.stopped': '{name} closed',
       'toast.installed': '{name} installed',
       'toast.game': 'Game',
@@ -208,7 +208,7 @@
 
       'game.installed': 'Instalado',
       'game.notInstalled': 'Não instalado',
-      'game.favorite': '★ Favorito',
+      'game.favorite': 'Favorito',
       'game.playedWhen': 'Jogado {when}',
       'game.played': '{time} jogadas',
 
@@ -239,7 +239,7 @@
       'detail.loading': 'Carregando…',
       'detail.noDescription': 'Sem descrição.',
 
-      'trailer.hint': 'OK pausa · ◀ ▶ 10 s · Voltar sai',
+      'trailer.hint': 'OK pausa · Esquerda/Direita 10 s · Voltar sai',
       'trailer.error': 'Não foi possível tocar este trailer.',
       'trailer.resumeTitle': 'O trailer já está tocando',
       'trailer.resume': 'Continuar de {time}',
@@ -292,7 +292,7 @@
       'app.connecting': 'Conectando',
       'app.searching': 'Procurando o PC na rede',
       'toast.libraryUpdated': 'Biblioteca atualizada: {n} jogos.',
-      'toast.started': '▶ {name} aberto no PC',
+      'toast.started': '{name} aberto no PC',
       'toast.stopped': '{name} encerrado',
       'toast.installed': '{name} instalado',
       'toast.game': 'Jogo',

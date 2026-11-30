@@ -1374,3 +1374,21 @@ input {
 .detail-bg.blurred {
   opacity: 0.3;
 }
+
+/* SVG icons inside buttons (TV fonts lack many symbols) */
+.btn span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-icon {
+  width: 30px;
+  height: 30px;
+  margin-right: 12px;
+  flex: none;
+}
+
+.state-icon {
+  width: 72px;
+  height: 72px;
+}

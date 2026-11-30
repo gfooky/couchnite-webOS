@@ -101,6 +101,14 @@
     );
   }
 
+  /* Button icons as SVG: TV fonts lack many symbol characters (e.g. the install arrow). */
+  var ICONS = {
+    play: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.4-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg>',
+    install: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3zM4 18h16v2H4v-2z"/></svg>',
+    trailer: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v10h16V7H4zm6 2.5 5 2.5-5 2.5v-5z"/></svg>',
+    pause: '<svg class="state-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'
+  };
+
   /** Title as the game's logo when Extra Metadata Loader has one. While the logo loads its
       space stays empty (no flash of the name); the name only shows if there is no logo or
       it fails to load. */
@@ -1021,12 +1029,12 @@
     }
 
     var actions = game.installed
-      ? button('play', '▶&nbsp; ' + esc(t('detail.play')), app.modeLabel(mode), ' primary" data-autofocus="1')
-      : button('play', '⤓&nbsp; ' + esc(t('detail.install')), t('detail.installHint'), ' primary" data-autofocus="1');
+      ? button('play', ICONS.play + esc(t('detail.play')), app.modeLabel(mode), ' primary" data-autofocus="1')
+      : button('play', ICONS.install + esc(t('detail.install')), t('detail.installHint'), ' primary" data-autofocus="1');
     if (game.installed) {
       actions += button('playAlt" data-mode="' + altMode, esc(t(altMode === 'moonlight' ? 'detail.viaMoonlight' : 'detail.viaHdmi')), app.modeLabel(altMode));
     }
-    if (game.trailer) actions += button('trailer', '▷&nbsp; ' + esc(t('detail.trailer')), null);
+    if (game.trailer) actions += button('trailer', ICONS.trailer + esc(t('detail.trailer')), null);
     actions += button('back', esc(t('detail.back')), null);
 
     this.el.innerHTML =
@@ -1223,7 +1231,7 @@
   };
 
   TrailerScreen.prototype.updateState = function () {
-    this.el.querySelector('.trailer-state').textContent = PW.Trailer.video.paused ? '❚❚' : '';
+    this.el.querySelector('.trailer-state').innerHTML = PW.Trailer.video.paused ? ICONS.pause : '';
   };
 
   /** Controls show on any key and fade out after 3 s while playing. */
@@ -1358,7 +1366,7 @@
       '"></div>' +
       row('homeTrailers', t('settings.homeTrailers'), t(s.homeTrailers ? 'settings.on' : 'settings.off'), t('settings.homeTrailersHint')) +
       row('language', t('settings.language'), languageValue, t('settings.languageHint')) +
-      row('testSwitch', t('settings.test'), '▶', t('settings.testHint')) +
+      row('testSwitch', t('settings.test'), '›', t('settings.testHint')) +
       row('unpair', t('settings.pc'), app.server ? app.server.name : '—', t('settings.pcHint')) +
       '</div>' +
       '<div class="actions"><button class="btn focusable" data-act="back">' +
