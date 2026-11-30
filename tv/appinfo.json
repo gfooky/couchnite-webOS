@@ -1,0 +1,17 @@
+{
+  "id": "com.playnitewebos.app",
+  "version": "0.2.0",
+  "vendor": "playnite-webOS",
+  "type": "web",
+  "main": "index.html",
+  "title": "Playnite webOS",
+  "appDescription": "Sua biblioteca do Playnite na TV.",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#14161c",
+  "resolution": "1920x1080",
+  "transparent": false,
+  "disableBackHistoryAPI": true,
+  "handlesRelaunch": false,
+  "requiredACG": ["application.launcher", "application.query"]
+}

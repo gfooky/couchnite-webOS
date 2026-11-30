@@ -1,0 +1,393 @@
+/* Translations. The app follows the TV's language (navigator.language) unless the user
+   picks one in Settings. To add a language: copy the "en" block and translate the values. */
+(function () {
+  'use strict';
+  var PW = (window.PW = window.PW || {});
+
+  var STRINGS = {
+    en: {
+      'lang.name': 'English',
+      'lang.auto': 'TV language',
+
+      'connect.title': 'Connect to your PC',
+      'connect.lead': 'Open Playnite on your PC with the <b>Playnite webOS</b> extension installed. The TV and the PC must be on the same network.',
+      'connect.search': 'Search network',
+      'connect.manualLabel': 'Or type the PC address',
+      'connect.connect': 'Connect',
+      'connect.lastUsed': 'last used',
+      'connect.searching': 'Looking for Playnite on the network…',
+      'connect.searchingPrefix': 'Looking for Playnite on {prefix}.x … {percent}%',
+      'connect.pick': 'Choose your PC:',
+      'connect.none': 'No PC found. Make sure Playnite is open, or type the address.',
+      'connect.connecting': 'Connecting…',
+      'connect.typeIp': 'Type the PC IP, for example 192.168.0.10',
+      'connect.notPlaynite': 'This address is not a Playnite with the extension.',
+      'connect.failed': 'Could not connect to {name}: {error}',
+
+      'pair.title': 'Pair with {name}',
+      'pair.thePc': 'the PC',
+      'pair.lead': 'A 4-digit code just appeared on the PC screen. Type it with the remote’s number keys.',
+      'pair.confirm': 'Pair',
+      'pair.newCode': 'New code',
+      'pair.cancel': 'Cancel',
+      'pair.requesting': 'Asking the PC for a code…',
+      'pair.sent': 'Code sent to the PC. It expires in 5 minutes.',
+      'pair.pairing': 'Pairing…',
+      'pair.fourDigits': 'The code has 4 digits.',
+      'pair.noCode': 'No code yet. Use “New code”.',
+
+      'home.home': 'Home',
+      'home.library': 'Library',
+      'home.refresh': 'Refresh',
+      'home.settings': 'Settings',
+      'home.empty': 'No games in the Playnite library yet. Import your games on the PC and choose “Refresh”.',
+      'home.seeAll': 'See all',
+      'row.continue': 'Continue playing',
+      'row.favorites': 'Favorites',
+      'row.installed': 'Installed',
+      'row.added': 'Recently added',
+      'row.mostPlayed': 'Most played',
+
+      'game.installed': 'Installed',
+      'game.notInstalled': 'Not installed',
+      'game.favorite': '★ Favorite',
+      'game.playedWhen': 'Played {when}',
+      'game.played': '{time} played',
+
+      'library.title': 'Library',
+      'library.all': 'All',
+      'library.installed': 'Installed',
+      'library.favorites': 'Favorites',
+      'library.notInstalled': 'Not installed',
+      'library.count.one': '{n} game',
+      'library.count.other': '{n} games',
+      'library.empty': 'Nothing here.',
+
+      'detail.play': 'Play',
+      'detail.install': 'Install on PC',
+      'detail.installHint': 'Installation starts on the PC',
+      'detail.viaMoonlight': 'Via Moonlight',
+      'detail.viaHdmi': 'Via HDMI',
+      'detail.trailer': 'Trailer',
+      'detail.back': 'Back',
+      'detail.playtime': 'Time played',
+      'detail.neverPlayed': 'Never played',
+      'detail.lastPlayed': 'Last played',
+      'detail.status': 'Status',
+      'detail.critics': 'Critics',
+      'detail.community': 'Community',
+      'detail.developer': 'Developer',
+      'detail.publisher': 'Publisher',
+      'detail.loading': 'Loading…',
+      'detail.noDescription': 'No description.',
+
+      'trailer.hint': 'OK pause · ◀ ▶ 10 s · Back to exit',
+      'trailer.error': 'Could not play this trailer.',
+      'trailer.resumeTitle': 'The trailer is already playing',
+      'trailer.resume': 'Continue from {time}',
+      'trailer.restart': 'Start over',
+      'source.local': 'Local',
+      'library.allSources': 'All libraries',
+
+      'mode.hdmi': 'Switch to HDMI {port}',
+      'mode.moonlight': 'Moonlight',
+      'mode.none': 'Just open on PC',
+
+      'settings.title': 'Settings',
+      'settings.mode': 'When playing',
+      'settings.modeHint': 'What the TV does after the game opens on the PC',
+      'settings.hdmi': 'PC HDMI input',
+      'settings.hdmiHint': 'The input your PC is plugged into',
+      'settings.moonlight': 'Moonlight app',
+      'settings.moonlightHint': 'ID of the app installed on the TV',
+      'settings.moonlightSaved': 'Moonlight app saved.',
+      'settings.homeTrailers': 'Trailers on the home screen',
+      'settings.homeTrailersHint': 'Plays a muted trailer behind the selected game',
+      'settings.language': 'Language',
+      'settings.languageHint': 'Restarts the app',
+      'settings.test': 'Test switching',
+      'settings.testHint': 'Does the configured switch now, without opening a game',
+      'settings.pc': 'Connected PC',
+      'settings.pcHint': 'Choose to switch PC or pair again',
+      'settings.back': 'Back',
+      'settings.on': 'On',
+      'settings.off': 'Off',
+
+      'play.opening': 'Opening on PC',
+      'play.installing': 'Installing on PC',
+      'play.installStarted': 'Installation started on the PC.',
+      'play.alreadyRunning': 'The game is already open on the PC.',
+      'play.testing': 'Testing switch',
+      'play.opened': 'Game opened on the PC.',
+      'play.nothing': 'Nothing to do in this mode.',
+      'play.openingMoonlight': 'Opening Moonlight…',
+      'play.switchingHdmi': 'Switching to HDMI {port}…',
+      'play.browser': '(Outside the TV) the TV would open {app} here',
+      'play.moonlightFailed': 'Could not open Moonlight ({app}). Check the ID in Settings.',
+      'play.hdmiFailed': 'Could not switch automatically. Change to HDMI {port} with the remote.',
+
+      'app.connecting': 'Connecting',
+      'toast.libraryUpdated': 'Library updated: {n} games.',
+      'toast.started': '▶ {name} opened on the PC',
+      'toast.stopped': '{name} closed',
+      'toast.installed': '{name} installed',
+      'toast.game': 'Game',
+      'toast.unpaired': 'This TV is no longer paired. Pair again.',
+      'toast.error': 'Something went wrong.',
+
+      'time.minutes': '{m} min',
+      'time.hours': '{h} h',
+      'time.hoursMinutes': '{h} h {m} min',
+      'time.today': 'today',
+      'time.yesterday': 'yesterday',
+      'time.days': '{n} days ago',
+      'time.month': '1 month ago',
+      'time.months': '{n} months ago',
+      'time.year': '1 year ago',
+      'time.years': '{n} years ago',
+
+      'err.unauthorized': 'This TV is not paired with the PC.',
+      'err.pairing_expired': 'The pairing request expired. Start again.',
+      'err.pairing_locked': 'Wrong code too many times. Start again.',
+      'err.invalid_code': 'Wrong code.',
+      'err.too_many_requests': 'Too many pairing requests. Wait a few minutes.',
+      'err.game_not_found': 'Game not found on the PC.',
+      'err.timeout': 'The PC did not answer in time.',
+      'err.network': 'Could not reach the PC.',
+      'err.no_video': 'This game has no trailer.'
+    },
+
+    pt: {
+      'lang.name': 'Português',
+      'lang.auto': 'Idioma da TV',
+
+      'connect.title': 'Conectar ao PC',
+      'connect.lead': 'Abra o Playnite no PC com a extensão <b>Playnite webOS</b> instalada. A TV e o PC precisam estar na mesma rede.',
+      'connect.search': 'Procurar na rede',
+      'connect.manualLabel': 'Ou digite o endereço do PC',
+      'connect.connect': 'Conectar',
+      'connect.lastUsed': 'último usado',
+      'connect.searching': 'Procurando o Playnite na rede…',
+      'connect.searchingPrefix': 'Procurando o Playnite em {prefix}.x … {percent}%',
+      'connect.pick': 'Escolha o PC:',
+      'connect.none': 'Nenhum PC encontrado. Confira se o Playnite está aberto ou digite o endereço.',
+      'connect.connecting': 'Conectando…',
+      'connect.typeIp': 'Digite o IP do PC, por exemplo 192.168.0.10',
+      'connect.notPlaynite': 'Esse endereço não é um Playnite com a extensão.',
+      'connect.failed': 'Não foi possível conectar a {name}: {error}',
+
+      'pair.title': 'Parear com {name}',
+      'pair.thePc': 'o PC',
+      'pair.lead': 'Um código de 4 dígitos apareceu na tela do PC. Digite-o com os números do controle.',
+      'pair.confirm': 'Parear',
+      'pair.newCode': 'Novo código',
+      'pair.cancel': 'Cancelar',
+      'pair.requesting': 'Pedindo código ao PC…',
+      'pair.sent': 'Código enviado para o PC. Ele expira em 5 minutos.',
+      'pair.pairing': 'Pareando…',
+      'pair.fourDigits': 'O código tem 4 dígitos.',
+      'pair.noCode': 'Ainda sem código. Use “Novo código”.',
+
+      'home.home': 'Início',
+      'home.library': 'Biblioteca',
+      'home.refresh': 'Atualizar',
+      'home.settings': 'Ajustes',
+      'home.empty': 'Nenhum jogo na biblioteca do Playnite ainda. Importe seus jogos no PC e escolha “Atualizar”.',
+      'home.seeAll': 'Ver todos',
+      'row.continue': 'Continuar jogando',
+      'row.favorites': 'Favoritos',
+      'row.installed': 'Instalados',
+      'row.added': 'Adicionados recentemente',
+      'row.mostPlayed': 'Mais jogados',
+
+      'game.installed': 'Instalado',
+      'game.notInstalled': 'Não instalado',
+      'game.favorite': '★ Favorito',
+      'game.playedWhen': 'Jogado {when}',
+      'game.played': '{time} jogadas',
+
+      'library.title': 'Biblioteca',
+      'library.all': 'Todos',
+      'library.installed': 'Instalados',
+      'library.favorites': 'Favoritos',
+      'library.notInstalled': 'Não instalados',
+      'library.count.one': '{n} jogo',
+      'library.count.other': '{n} jogos',
+      'library.empty': 'Nada por aqui.',
+
+      'detail.play': 'Jogar',
+      'detail.install': 'Instalar no PC',
+      'detail.installHint': 'A instalação começa no PC',
+      'detail.viaMoonlight': 'Via Moonlight',
+      'detail.viaHdmi': 'Via HDMI',
+      'detail.trailer': 'Trailer',
+      'detail.back': 'Voltar',
+      'detail.playtime': 'Tempo jogado',
+      'detail.neverPlayed': 'Nunca jogado',
+      'detail.lastPlayed': 'Última vez',
+      'detail.status': 'Status',
+      'detail.critics': 'Crítica',
+      'detail.community': 'Comunidade',
+      'detail.developer': 'Desenvolvedora',
+      'detail.publisher': 'Distribuidora',
+      'detail.loading': 'Carregando…',
+      'detail.noDescription': 'Sem descrição.',
+
+      'trailer.hint': 'OK pausa · ◀ ▶ 10 s · Voltar sai',
+      'trailer.error': 'Não foi possível tocar este trailer.',
+      'trailer.resumeTitle': 'O trailer já está tocando',
+      'trailer.resume': 'Continuar de {time}',
+      'trailer.restart': 'Começar do início',
+      'source.local': 'Local',
+      'library.allSources': 'Todas as bibliotecas',
+
+      'mode.hdmi': 'Trocar para HDMI {port}',
+      'mode.moonlight': 'Moonlight',
+      'mode.none': 'Só abrir no PC',
+
+      'settings.title': 'Ajustes',
+      'settings.mode': 'Ao jogar',
+      'settings.modeHint': 'O que a TV faz depois de abrir o jogo no PC',
+      'settings.hdmi': 'Entrada HDMI do PC',
+      'settings.hdmiHint': 'Em qual entrada o PC está ligado',
+      'settings.moonlight': 'App do Moonlight',
+      'settings.moonlightHint': 'ID do app instalado na TV',
+      'settings.moonlightSaved': 'App do Moonlight salvo.',
+      'settings.homeTrailers': 'Trailers na tela inicial',
+      'settings.homeTrailersHint': 'Toca o trailer sem som atrás do jogo selecionado',
+      'settings.language': 'Idioma',
+      'settings.languageHint': 'Reinicia o app',
+      'settings.test': 'Testar troca',
+      'settings.testHint': 'Faz a troca configurada agora, sem abrir jogo',
+      'settings.pc': 'PC conectado',
+      'settings.pcHint': 'Escolha para trocar de PC ou parear de novo',
+      'settings.back': 'Voltar',
+      'settings.on': 'Ligado',
+      'settings.off': 'Desligado',
+
+      'play.opening': 'Abrindo no PC',
+      'play.installing': 'Instalando no PC',
+      'play.installStarted': 'A instalação começou no PC.',
+      'play.alreadyRunning': 'O jogo já está aberto no PC.',
+      'play.testing': 'Testando troca',
+      'play.opened': 'Jogo aberto no PC.',
+      'play.nothing': 'Nada a fazer neste modo.',
+      'play.openingMoonlight': 'Abrindo o Moonlight…',
+      'play.switchingHdmi': 'Trocando para HDMI {port}…',
+      'play.browser': '(Fora da TV) aqui a TV abriria {app}',
+      'play.moonlightFailed': 'Não foi possível abrir o Moonlight ({app}). Confira o ID em Ajustes.',
+      'play.hdmiFailed': 'Não foi possível trocar sozinho. Mude para HDMI {port} pelo controle.',
+
+      'app.connecting': 'Conectando',
+      'toast.libraryUpdated': 'Biblioteca atualizada: {n} jogos.',
+      'toast.started': '▶ {name} aberto no PC',
+      'toast.stopped': '{name} encerrado',
+      'toast.installed': '{name} instalado',
+      'toast.game': 'Jogo',
+      'toast.unpaired': 'Esta TV não está mais pareada. Pareie de novo.',
+      'toast.error': 'Algo deu errado.',
+
+      'time.minutes': '{m} min',
+      'time.hours': '{h} h',
+      'time.hoursMinutes': '{h} h {m} min',
+      'time.today': 'hoje',
+      'time.yesterday': 'ontem',
+      'time.days': 'há {n} dias',
+      'time.month': 'há 1 mês',
+      'time.months': 'há {n} meses',
+      'time.year': 'há 1 ano',
+      'time.years': 'há {n} anos',
+
+      'err.unauthorized': 'Esta TV não está pareada com o PC.',
+      'err.pairing_expired': 'O pedido de pareamento expirou. Comece de novo.',
+      'err.pairing_locked': 'Código incorreto várias vezes. Comece de novo.',
+      'err.invalid_code': 'Código incorreto.',
+      'err.too_many_requests': 'Muitos pedidos de pareamento. Aguarde alguns minutos.',
+      'err.game_not_found': 'Jogo não encontrado no PC.',
+      'err.timeout': 'O PC não respondeu a tempo.',
+      'err.network': 'Não foi possível falar com o PC.',
+      'err.no_video': 'Este jogo não tem trailer.'
+    }
+  };
+
+  var LANGUAGES = ['en', 'pt'];
+
+  function detect() {
+    var tv = String(navigator.language || 'en').toLowerCase();
+    for (var i = 0; i < LANGUAGES.length; i++) {
+      if (tv.indexOf(LANGUAGES[i]) === 0) return LANGUAGES[i];
+    }
+    return 'en';
+  }
+
+  var current = 'en';
+
+  /** choice: "auto" or a language code. */
+  function setLanguage(choice) {
+    current = choice && STRINGS[choice] ? choice : detect();
+    document.documentElement.lang = current === 'pt' ? 'pt-BR' : current;
+  }
+
+  function t(key, vars) {
+    var table = STRINGS[current] || STRINGS.en;
+    var text = table[key];
+    if (text === undefined) text = STRINGS.en[key];
+    if (text === undefined) return key;
+    if (vars) {
+      text = text.replace(/\{(\w+)\}/g, function (match, name) {
+        return vars[name] !== undefined && vars[name] !== null ? vars[name] : match;
+      });
+    }
+    return text;
+  }
+
+  /** Error text for the user: translated by error code when we know it. */
+  function errorText(error) {
+    if (!error) return t('toast.error');
+    var key = 'err.' + error.code;
+    var translated = t(key);
+    if (translated !== key) return translated;
+    return error.message || t('toast.error');
+  }
+
+  function formatPlaytime(seconds) {
+    seconds = Number(seconds) || 0;
+    if (seconds < 60) return null;
+    var h = Math.floor(seconds / 3600);
+    var m = Math.floor((seconds % 3600) / 60);
+    if (h === 0) return t('time.minutes', { m: m });
+    return m ? t('time.hoursMinutes', { h: h, m: m }) : t('time.hours', { h: h });
+  }
+
+  function formatRelative(dateText) {
+    if (!dateText) return null;
+    var date = new Date(dateText);
+    if (isNaN(date.getTime())) return null;
+    var days = Math.floor((Date.now() - date.getTime()) / 86400000);
+    if (days <= 0) return t('time.today');
+    if (days === 1) return t('time.yesterday');
+    if (days < 30) return t('time.days', { n: days });
+    if (days < 365) {
+      var months = Math.floor(days / 30);
+      return months === 1 ? t('time.month') : t('time.months', { n: months });
+    }
+    var years = Math.floor(days / 365);
+    return years === 1 ? t('time.year') : t('time.years', { n: years });
+  }
+
+  PW.i18n = {
+    languages: LANGUAGES,
+    setLanguage: setLanguage,
+    current: function () {
+      return current;
+    },
+    nameOf: function (code) {
+      return (STRINGS[code] || STRINGS.en)['lang.name'];
+    }
+  };
+  PW.t = t;
+  PW.errorText = errorText;
+  PW.formatPlaytime = formatPlaytime;
+  PW.formatRelative = formatRelative;
+  setLanguage('auto');
+})();

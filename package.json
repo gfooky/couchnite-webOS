@@ -1,0 +1,17 @@
+{
+  "name": "playnite-webos",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Playnite library on LG webOS TVs: browse on the TV, launch on the PC.",
+  "scripts": {
+    "mock": "node tools/mock-server.mjs",
+    "build:extension": "dotnet build extension -c Release",
+    "package:tv": "ares-package tv -o dist",
+    "install:tv": "ares-install -d tv dist/com.playnitewebos.app_0.2.0_all.ipk",
+    "launch:tv": "ares-launch -d tv com.playnitewebos.app",
+    "inspect:tv": "ares-inspect -d tv com.playnitewebos.app"
+  },
+  "devDependencies": {
+    "@webos-tools/cli": "^3.2.6"
+  }
+}

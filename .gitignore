@@ -1,0 +1,7 @@
+extension/bin/
+extension/obj/
+.vs/
+dist/
+node_modules/
+*.user
+.claude/settings.local.json

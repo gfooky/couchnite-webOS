@@ -1,0 +1,127 @@
+/* Platform layer: webOS Luna calls, keys, storage, small DOM helpers.
+   Written for Chromium 68 (webOS 5): no optional chaining, no ??, no modules. */
+(function () {
+  'use strict';
+  var PW = (window.PW = window.PW || {});
+
+  var isWebOS = typeof window.PalmServiceBridge !== 'undefined';
+  var liveBridges = []; // keep references so bridges aren't garbage-collected mid-call
+
+  function luna(service, method, params) {
+    return new Promise(function (resolve, reject) {
+      if (!isWebOS) {
+        reject(new Error('Fora do webOS'));
+        return;
+      }
+      var bridge = new window.PalmServiceBridge();
+      liveBridges.push(bridge);
+      bridge.onservicecallback = function (message) {
+        var index = liveBridges.indexOf(bridge);
+        if (index >= 0) liveBridges.splice(index, 1);
+        var result;
+        try {
+          result = JSON.parse(message);
+        } catch (e) {
+          result = { returnValue: false, errorText: String(message) };
+        }
+        if (result.returnValue === false) {
+          reject(new Error(result.errorText || 'Erro na chamada ' + method));
+        } else {
+          resolve(result);
+        }
+      };
+      bridge.call(service.replace(/\/$/, '') + '/' + method, JSON.stringify(params || {}));
+    });
+  }
+
+  function launchApp(appId, params) {
+    return luna('luna://com.webos.applicationManager', 'launch', { id: appId, params: params || {} });
+  }
+
+  function getLocalIp() {
+    return luna('luna://com.webos.service.connectionmanager', 'getStatus', {}).then(function (status) {
+      var nets = [status.wired, status.wifi];
+      for (var i = 0; i < nets.length; i++) {
+        if (nets[i] && nets[i].state === 'connected' && nets[i].ipAddress) return nets[i].ipAddress;
+      }
+      return null;
+    });
+  }
+
+  function getDeviceName() {
+    return luna('luna://com.webos.service.tv.systemproperty', 'getSystemInfo', { keys: ['modelName'] })
+      .then(function (info) {
+        return info.modelName ? 'LG ' + info.modelName : 'TV LG';
+      })
+      .catch(function () {
+        return isWebOS ? 'TV LG' : 'Navegador';
+      });
+  }
+
+  function exitApp() {
+    if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
+      window.PalmSystem.platformBack();
+    } else {
+      window.close();
+    }
+  }
+
+  var Keys = {
+    LEFT: 37,
+    UP: 38,
+    RIGHT: 39,
+    DOWN: 40,
+    ENTER: 13,
+    BACK: 461, // webOS remote
+    ESC: 27,
+    BACKSPACE: 8,
+    RED: 403,
+    GREEN: 404,
+    YELLOW: 405,
+    BLUE: 406
+  };
+
+  var store = {
+    get: function (key, fallback) {
+      try {
+        var raw = window.localStorage.getItem('pw.' + key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    },
+    set: function (key, value) {
+      if (value === null || value === undefined) window.localStorage.removeItem('pw.' + key);
+      else window.localStorage.setItem('pw.' + key, JSON.stringify(value));
+    }
+  };
+
+  function esc(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function el(tag, className, html) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (html !== undefined) node.innerHTML = html;
+    return node;
+  }
+
+  PW.Platform = {
+    isWebOS: isWebOS,
+    luna: luna,
+    launchApp: launchApp,
+    getLocalIp: getLocalIp,
+    getDeviceName: getDeviceName,
+    exitApp: exitApp
+  };
+  PW.Keys = Keys;
+  PW.store = store;
+  PW.esc = esc;
+  PW.el = el;
+})();

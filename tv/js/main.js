@@ -1,0 +1,384 @@
+/* App state, boot, remote-key dispatch and the "play on PC" flow. */
+(function () {
+  'use strict';
+  var PW = (window.PW = window.PW || {});
+  var Keys = PW.Keys;
+  var Nav = PW.Nav;
+  var Screens = PW.Screens;
+  var t = PW.t;
+
+  PW.VERSION = '0.2.0';
+
+  var DEFAULT_SETTINGS = {
+    mode: 'hdmi', // hdmi | moonlight | none
+    hdmiPort: 1,
+    moonlightAppId: 'com.limelight.webos',
+    homeTrailers: true,
+    language: 'auto' // auto (TV language) | en | pt
+  };
+
+  var App = {
+    server: null,
+    api: null,
+    games: [],
+    index: {},
+    settings: null,
+
+    start: function () {
+      fitStage();
+      window.addEventListener('resize', fitStage);
+      Screens.init(document.getElementById('app'));
+      PW.Trailer.init(document.getElementById('stage'));
+      this.settings = Object.assign({}, DEFAULT_SETTINGS, PW.store.get('settings', {}));
+      PW.i18n.setLanguage(this.settings.language);
+      bindInput();
+
+      var saved = PW.store.get('server', null);
+      if (!saved || !saved.token) {
+        Screens.reset(new PW.ConnectScreen(this));
+        return;
+      }
+      this.useServer(saved);
+      this.openHome();
+    },
+
+    /** Rebuilds every screen (used after a language change). */
+    restartUi: function (reopen) {
+      PW.i18n.setLanguage(this.settings.language);
+      if (!this.server || !this.server.token) {
+        Screens.reset(new PW.ConnectScreen(this));
+        return;
+      }
+      Screens.reset(new PW.HomeScreen(this));
+      if (reopen === 'settings') Screens.push(new PW.SettingsScreen(this));
+    },
+
+    useServer: function (server) {
+      if (this.api) this.api.stopListening();
+      this.server = server;
+      this.api = new PW.Api(server.url, server.token);
+      PW.store.set('server', server);
+    },
+
+    forgetServer: function () {
+      var last = this.server;
+      if (this.api) this.api.stopListening();
+      PW.store.set('server', last ? { url: last.url, name: last.name } : null);
+      this.server = null;
+      this.api = null;
+      this.games = [];
+      this.index = {};
+      Screens.reset(new PW.ConnectScreen(this, { lastServer: last ? { url: last.url, name: last.name } : null }));
+    },
+
+    saveSettings: function () {
+      PW.store.set('settings', this.settings);
+    },
+
+    openHome: function () {
+      var self = this;
+      this.showOverlay(t('app.connecting'), this.server.name || this.server.url);
+      return this.loadLibrary()
+        .then(function () {
+          self.hideOverlay();
+          Screens.reset(new PW.HomeScreen(self));
+          self.listen();
+        })
+        .catch(function (error) {
+          self.hideOverlay();
+          if (error.status === 401) {
+            self.forgetServer();
+            return;
+          }
+          Screens.reset(
+            new PW.ConnectScreen(self, {
+              error: t('connect.failed', { name: self.server.name || self.server.url, error: PW.errorText(error) }),
+              lastServer: { url: self.server.url, name: self.server.name }
+            })
+          );
+        });
+    },
+
+    loadLibrary: function () {
+      var self = this;
+      return this.api.games().then(function (result) {
+        self.games = result.items || [];
+        self.index = {};
+        self.games.forEach(function (game) {
+          self.index[game.id] = game;
+        });
+      });
+    },
+
+    reloadLibrary: function (announce) {
+      var self = this;
+      return this.loadLibrary()
+        .then(function () {
+          Screens.stack.forEach(function (screen) {
+            if (screen.refresh) screen.refresh();
+          });
+          if (announce) self.toast(t('toast.libraryUpdated', { n: self.games.length }));
+        })
+        .catch(function (error) {
+          self.handleError(error);
+        });
+    },
+
+    listen: function () {
+      var self = this;
+      var reloadTimer = null;
+      function reloadSoon() {
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(function () {
+          self.reloadLibrary(false);
+        }, 800);
+      }
+      function nameOf(data) {
+        return data && data.name ? data.name : t('toast.game');
+      }
+      this.api.listen({
+        gameStarted: function (data) {
+          self.toast(t('toast.started', { name: nameOf(data) }));
+        },
+        gameStopped: function (data) {
+          var time = data ? PW.formatPlaytime(data.elapsedSeconds) : null;
+          self.toast(t('toast.stopped', { name: nameOf(data) }) + (time ? ' · ' + time : ''));
+          reloadSoon();
+        },
+        gameInstalled: function (data) {
+          self.toast(t('toast.installed', { name: nameOf(data) }));
+          reloadSoon();
+        },
+        libraryUpdated: reloadSoon
+      });
+    },
+
+    gameById: function (id) {
+      return (id && this.index[id]) || null;
+    },
+
+    openDetail: function (id) {
+      var game = this.gameById(id);
+      if (game) Screens.push(new PW.DetailScreen(this, game));
+    },
+
+    openLibrary: function (filter, source) {
+      if (Screens.current() instanceof PW.LibraryScreen) return;
+      Screens.push(new PW.LibraryScreen(this, filter, source));
+    },
+
+    modeLabel: function (mode) {
+      if (mode === 'moonlight') return t('mode.moonlight');
+      if (mode === 'none') return t('mode.none');
+      return t('mode.hdmi', { port: this.settings.hdmiPort });
+    },
+
+    /* --------------------------------------------------------- play flow */
+
+    play: function (game, mode) {
+      var self = this;
+      if (this.busy) return;
+      this.busy = true;
+      this.showOverlay(t(game.installed ? 'play.opening' : 'play.installing'), game.name);
+      this.api
+        .launch(game.id)
+        .then(function (result) {
+          if (result.action === 'install') {
+            self.setOverlayText(t('play.installStarted'));
+            self.hideOverlay(2500);
+            return;
+          }
+          if (result.action === 'alreadyRunning') self.setOverlayText(t('play.alreadyRunning'));
+          return self.switchToPc(mode, game);
+        })
+        .catch(function (error) {
+          self.hideOverlay();
+          self.handleError(error);
+        })
+        .then(function () {
+          self.busy = false;
+        });
+    },
+
+    /** After the PC starts the game, take the TV to it. */
+    switchToPc: function (mode, game) {
+      var self = this;
+      var port = this.settings.hdmiPort;
+      if (!game) this.showOverlay(t('play.testing'), this.modeLabel(mode));
+      if (mode === 'none') {
+        this.setOverlayText(t(game ? 'play.opened' : 'play.nothing'));
+        this.hideOverlay(1800);
+        return Promise.resolve();
+      }
+      var appId = mode === 'moonlight' ? this.settings.moonlightAppId : 'com.webos.app.hdmi' + port;
+      this.setOverlayText(mode === 'moonlight' ? t('play.openingMoonlight') : t('play.switchingHdmi', { port: port }));
+      if (!PW.Platform.isWebOS) {
+        this.setOverlayText(t('play.browser', { app: appId }));
+        this.hideOverlay(2500);
+        return Promise.resolve();
+      }
+      return PW.Platform.launchApp(appId).then(
+        function () {
+          self.hideOverlay(1500);
+        },
+        function (error) {
+          self.setOverlayText(mode === 'moonlight' ? t('play.moonlightFailed', { app: appId }) : t('play.hdmiFailed', { port: port }));
+          console.warn('launch failed', error);
+          self.hideOverlay(4500);
+        }
+      );
+    },
+
+    handleError: function (error) {
+      if (error && error.status === 401) {
+        this.toast(t('toast.unpaired'));
+        this.forgetServer();
+        return;
+      }
+      this.toast(PW.errorText(error));
+    },
+
+    /* ------------------------------------------------- overlay and toast */
+
+    showOverlay: function (title, text) {
+      clearTimeout(this.overlayTimer);
+      var overlay = document.getElementById('overlay');
+      overlay.querySelector('.overlay-title').textContent = title || '';
+      overlay.querySelector('.overlay-text').textContent = text || '';
+      overlay.classList.remove('hidden');
+    },
+
+    setOverlayText: function (text) {
+      document.querySelector('#overlay .overlay-text').textContent = text;
+    },
+
+    hideOverlay: function (delayMs) {
+      clearTimeout(this.overlayTimer);
+      this.overlayTimer = setTimeout(function () {
+        document.getElementById('overlay').classList.add('hidden');
+      }, delayMs || 0);
+    },
+
+    overlayVisible: function () {
+      return !document.getElementById('overlay').classList.contains('hidden');
+    },
+
+    toast: function (text) {
+      var toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.remove('hidden');
+      clearTimeout(this.toastTimer);
+      this.toastTimer = setTimeout(function () {
+        toast.classList.add('hidden');
+      }, 3500);
+    }
+  };
+
+  /* ------------------------------------------------------------ input */
+
+  var DIRECTIONS = {};
+  DIRECTIONS[Keys.LEFT] = 'left';
+  DIRECTIONS[Keys.RIGHT] = 'right';
+  DIRECTIONS[Keys.UP] = 'up';
+  DIRECTIONS[Keys.DOWN] = 'down';
+
+  function isBack(keyCode) {
+    return keyCode === Keys.BACK || keyCode === Keys.ESC;
+  }
+
+  function bindInput() {
+    document.addEventListener('keydown', function (event) {
+      var key = event.keyCode;
+      var active = document.activeElement;
+      var editing = active && active.tagName === 'INPUT';
+      var screen = Screens.current();
+
+      if (App.overlayVisible()) {
+        event.preventDefault();
+        return;
+      }
+
+      if (editing) {
+        if (key === Keys.UP || key === Keys.DOWN) {
+          event.preventDefault();
+          Nav.move(DIRECTIONS[key]);
+          return;
+        }
+        if (key === Keys.ENTER) {
+          event.preventDefault();
+          var act = active.getAttribute('data-submit');
+          var target = act && screen && screen.el.querySelector('[data-act="' + act + '"]');
+          if (target) target.click();
+          else if (act && screen && screen.actions && screen.actions[act]) screen.actions[act].call(screen, active);
+          return;
+        }
+        if (isBack(key)) {
+          event.preventDefault();
+          active.blur();
+          return;
+        }
+        return; // typing, caret movement
+      }
+
+      if (screen && screen.onKey && screen.onKey(key)) {
+        event.preventDefault();
+        return;
+      }
+
+      if (DIRECTIONS[key]) {
+        event.preventDefault();
+        Nav.move(DIRECTIONS[key]);
+        return;
+      }
+
+      if (key === Keys.ENTER) {
+        event.preventDefault();
+        if (Nav.current) Nav.current.click();
+        return;
+      }
+
+      if (isBack(key) || key === Keys.BACKSPACE) {
+        event.preventDefault();
+        if (screen && screen.onBack && screen.onBack()) return;
+        if (!Screens.pop()) PW.Platform.exitApp();
+      }
+    });
+
+    // Magic Remote / mouse: pointing at something focuses it.
+    document.addEventListener('mouseover', function (event) {
+      var node = event.target.closest('.focusable');
+      if (node && Nav.scope && Nav.scope.contains(node) && node !== Nav.current) Nav.focus(node, { noScroll: true });
+    });
+
+    // Leaving the app stops media. Coming back after a while (e.g. from the game on the HDMI
+    // input) refreshes the library, since playtime and "last played" changed.
+    var hiddenAt = 0;
+    document.addEventListener('visibilitychange', function () {
+      var screen = Screens.current();
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        PW.Trailer.stop();
+        if (screen && screen.onHide) screen.onHide();
+        return;
+      }
+      if (screen && screen.onResume) screen.onResume();
+      if (hiddenAt && Date.now() - hiddenAt > 15000 && App.api && App.server && App.server.token) App.reloadLibrary(false);
+    });
+  }
+
+  /** The UI is laid out for 1920x1080. In a desktop browser, scale it to the window. */
+  function fitStage() {
+    var stage = document.getElementById('stage');
+    var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    if (PW.Platform.isWebOS || Math.abs(scale - 1) < 0.01) {
+      stage.style.transform = '';
+      return;
+    }
+    stage.style.transform = 'scale(' + scale + ')';
+  }
+
+  PW.App = App;
+  document.addEventListener('DOMContentLoaded', function () {
+    App.start();
+  });
+})();
