@@ -338,15 +338,21 @@
     this.errorText.textContent = '';
     this.statusText.textContent = t('connect.connecting');
     var saved = PW.store.get('server', null);
-    var token = saved && saved.url === server.url ? saved.token : null;
-    var api = new PW.Api(server.url, token);
-    api
+    new PW.Api(server.url)
       .info(5000)
       .then(function (info) {
         if (info.app !== 'playnite-webos') throw new Error(t('connect.notPlaynite'));
         server.name = info.name;
-        if (info.authenticated && token) {
-          app.useServer({ url: server.url, name: info.name, token: token });
+        // Same PC (same name) at a new address: reuse the pairing instead of pairing again.
+        var token = saved && saved.token && (saved.url === server.url || saved.name === info.name) ? saved.token : null;
+        if (!token) return false;
+        return new PW.Api(server.url, token).info(5000).then(function (checked) {
+          return checked.authenticated ? token : false;
+        });
+      })
+      .then(function (token) {
+        if (token) {
+          app.useServer({ url: server.url, name: server.name, token: token });
           return app.openHome();
         }
         Screens.push(new PairScreen(app, server));

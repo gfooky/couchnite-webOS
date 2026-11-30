@@ -132,6 +132,7 @@
       'play.hdmiFailed': 'Could not switch automatically. Change to {input} with the remote.',
 
       'app.connecting': 'Connecting',
+      'app.searching': 'Looking for your PC on the network',
       'toast.libraryUpdated': 'Library updated: {n} games.',
       'toast.started': '▶ {name} opened on the PC',
       'toast.stopped': '{name} closed',
@@ -289,6 +290,7 @@
       'play.hdmiFailed': 'Não foi possível trocar sozinho. Mude para {input} pelo controle.',
 
       'app.connecting': 'Conectando',
+      'app.searching': 'Procurando o PC na rede',
       'toast.libraryUpdated': 'Biblioteca atualizada: {n} jogos.',
       'toast.started': '▶ {name} aberto no PC',
       'toast.stopped': '{name} encerrado',

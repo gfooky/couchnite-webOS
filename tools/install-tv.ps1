@@ -11,7 +11,8 @@ $appInfo = Get-Content (Join-Path $root 'tv\appinfo.json') -Raw | ConvertFrom-Js
 $appId = $appInfo.id
 $ipkName = "${appId}_$($appInfo.version)_all.ipk"
 $ipk = Join-Path $root "dist\$ipkName"
-$ssh = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'LogLevel=ERROR')
+# accept-new: trust a TV at a new IP the first time (DHCP), still refuse a changed key
+$ssh = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'LogLevel=ERROR', '-o', 'StrictHostKeyChecking=accept-new')
 
 Push-Location $root
 try {
@@ -34,13 +35,31 @@ kill `$P 2>/dev/null
 grep -E '"state"|errorText' /tmp/pw-install.log | tail -1
 rm -f /tmp/$ipkName /tmp/pw-install.log
 "@
-$result = & ssh @ssh "root@$Tv" ($remote -replace "`r", '')
+# Scripts are copied to the TV as files and run there. Passing them as an ssh argument breaks
+# (Windows PowerShell 5.1 strips the JSON's double quotes) and so does stdin (luna-send in the
+# background swallows the rest of the script).
+function Invoke-TvScript([string]$Script) {
+    $local = Join-Path ([System.IO.Path]::GetTempPath()) 'pw-tv-script.sh'
+    [System.IO.File]::WriteAllText($local, ($Script -replace "`r", ''), (New-Object System.Text.UTF8Encoding $false))
+    & scp @ssh $local "root@${Tv}:/tmp/pw-tv-script.sh" | Out-Null
+    Remove-Item $local -ErrorAction SilentlyContinue
+    & ssh @ssh "root@$Tv" 'sh /tmp/pw-tv-script.sh; rm -f /tmp/pw-tv-script.sh'
+}
+
+$result = Invoke-TvScript $remote
 if (-not ($result -match '"installed"')) { throw "Install failed: $result" }
 Write-Output "Installed $appId $($appInfo.version) on $Tv."
 
 if (-not $NoLaunch) {
     # "luna-send -n 1" prints nothing and doesn't act on some TVs; interactive mode (-i) does.
-    $launch = "luna-send -i luna://com.webos.applicationManager/launch '{`"id`":`"$appId`"}' > /tmp/pw-launch.log 2>&1 & P=`$!; sleep 3; kill `$P 2>/dev/null; cat /tmp/pw-launch.log; rm -f /tmp/pw-launch.log"
-    $launched = & ssh @ssh "root@$Tv" $launch
+    $launch = @"
+luna-send -i luna://com.webos.applicationManager/launch '{"id":"$appId"}' > /tmp/pw-launch.log 2>&1 &
+P=`$!
+sleep 3
+kill `$P 2>/dev/null
+cat /tmp/pw-launch.log
+rm -f /tmp/pw-launch.log
+"@
+    $launched = Invoke-TvScript $launch
     if ($launched -match '"returnValue": ?true') { Write-Output 'Launched.' } else { Write-Warning "Launch did not confirm: $launched" }
 }

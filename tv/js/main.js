@@ -78,9 +78,15 @@
     openHome: function () {
       var self = this;
       this.showOverlay(t('app.connecting'), this.server.name || this.server.url);
-      return this.loadLibrary()
+      // A quick hello first: if the PC moved to another address we know in 3 s, not 30.
+      return this.api
+        .info(3000)
+        .then(function () {
+          return self.loadLibrary();
+        })
         .then(function () {
           self.hideOverlay();
+          self.rediscovered = false;
           Screens.reset(new PW.HomeScreen(self));
           self.listen();
         })
@@ -90,14 +96,68 @@
             self.forgetServer();
             return;
           }
-          Screens.reset(
-            new PW.ConnectScreen(self, {
-              error: t('connect.failed', { name: self.server.name || self.server.url, error: PW.errorText(error) }),
-              lastServer: { url: self.server.url, name: self.server.name }
-            })
-          );
+          // The PC may just have a new IP address: look for it by name before giving up.
+          if ((error.code === 'network' || error.code === 'timeout') && !self.rediscovered) {
+            self.rediscovered = true;
+            return self.rediscover().then(function (found) {
+              if (found) return self.openHome();
+              self.showConnectError(error);
+            });
+          }
+          self.showConnectError(error);
         });
     },
+
+    showConnectError: function (error) {
+      Screens.reset(
+        new PW.ConnectScreen(this, {
+          error: t('connect.failed', { name: this.server.name || this.server.url, error: PW.errorText(error) }),
+          lastServer: { url: this.server.url, name: this.server.name }
+        })
+      );
+    },
+
+    /** Finds the paired PC (by its name) at a new address: first by hostname, then by scanning. */
+    rediscover: function () {
+      var self = this;
+      var name = this.server && this.server.name;
+      if (!name) return Promise.resolve(false);
+      this.showOverlay(t('app.searching'), name);
+      function samePc(url) {
+        return new PW.Api(url)
+          .info(2500)
+          .then(function (info) {
+            return info && info.app === 'playnite-webos' && info.name === name ? url : null;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+      return samePc(PW.Api.normalizeBaseUrl(name))
+        .then(function (url) {
+          if (url) return url;
+          return PW.Platform.getLocalIp()
+            .catch(function () {
+              return null;
+            })
+            .then(function (ip) {
+              if (!ip) return null;
+              var found = null;
+              return PW.Api.scan(ip.split('.').slice(0, 3).join('.'), function (server) {
+                if (!found && server.name === name) found = server.url;
+              }).then(function () {
+                return found;
+              });
+            });
+        })
+        .then(function (url) {
+          self.hideOverlay();
+          if (!url) return false;
+          self.useServer({ url: url, name: name, token: self.server.token });
+          return true;
+        });
+    },
+
 
     loadLibrary: function () {
       var self = this;
