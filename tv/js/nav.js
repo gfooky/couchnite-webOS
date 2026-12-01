@@ -153,7 +153,13 @@
       var list = this.candidates();
       // Content that scrolls may be mid-animation (its on-screen position is not where it will
       // settle): from outside it, only "down" may enter it, and that has its own shortcuts.
-      var outsideScroller = !from.closest('.scroll-y');
+      var fromScroller = from.closest('.scroll-y');
+      var outsideScroller = !fromScroller;
+      // Inside a scrolling page, up/down stays in the page while it has something that way:
+      // what is scrolled off screen is still "next", even if the top bar looks closer.
+      var stayIn = fromScroller && !horizontal;
+      var bestOut = null;
+      var bestOutScore = Infinity;
 
       for (var i = 0; i < list.length; i++) {
         var node = list[i];
@@ -175,11 +181,11 @@
         } else if (direction === 'down') {
           if (r.top < rect.bottom - 4 && cy <= fy + 4) continue;
           primary = cy - fy;
-          secondary = Math.abs(cx - fx);
+          secondary = sideGap(r, rect, cx, fx);
         } else {
           if (r.bottom > rect.top + 4 && cy >= fy - 4) continue;
           primary = fy - cy;
-          secondary = Math.abs(cx - fx);
+          secondary = sideGap(r, rect, cx, fx);
         }
         if (primary <= 0) continue;
         if (horizontal) {
@@ -187,10 +193,21 @@
           if (!overlaps) secondary += 2000;
         }
         var score = primary + secondary * (horizontal ? 3 : 1.5);
-        if (score < bestScore) {
+        if (stayIn && !fromScroller.contains(node)) {
+          if (score < bestOutScore) {
+            bestOutScore = score;
+            bestOut = node;
+          }
+        } else if (score < bestScore) {
           bestScore = score;
           best = node;
         }
+      }
+      if (!best) best = bestOut;
+      if (!best && stayIn && direction === 'up' && this.scope) {
+        // Leaving the page upward and nothing measured above: the page is still scrolling (its
+        // on-screen position can't be trusted), so take the top bar.
+        best = this.scope.querySelector('.topbar .pill.active') || this.scope.querySelector('.topbar .focusable');
       }
 
       if (best && !horizontal) {
@@ -248,6 +265,17 @@
       this.current = null;
     }
   };
+
+  /**
+   * Sideways distance for up/down moves: the gap between the two boxes (0 when they overlap),
+   * so a wide block right above counts as right above, wherever its center is. The center
+   * distance (or left-edge distance, so a wide block leads to the first item under it)
+   * only breaks ties.
+   */
+  function sideGap(r, rect, cx, fx) {
+    var gap = Math.max(0, r.left - rect.right, rect.left - r.right);
+    return gap + Math.min(Math.abs(cx - fx), Math.abs(r.left - rect.left)) * 0.05;
+  }
 
   function focusableSibling(node, step) {
     var next = node[step];
