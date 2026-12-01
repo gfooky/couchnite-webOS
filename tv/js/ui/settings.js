@@ -84,6 +84,13 @@
         PW.Screensaver.poke();
       }
     },
+    screensaverSource: {
+      type: 'choice',
+      values: ['all', 'favorites', 'installed', 'recent'],
+      show: function (v) {
+        return t('screensaverSource.' + v);
+      }
+    },
     previewDelay: {
       type: 'choice',
       values: [1.5, 2.5, 4, 6],
@@ -146,7 +153,7 @@
           '</button>'
         );
       }).join('') +
-      '<div class="muted version">Playnite webOS ' +
+      '<div class="muted version">CouchNite ' +
       PW.VERSION +
       '<br>' +
       esc(app.server ? app.server.name : '') +
@@ -225,6 +232,7 @@
           option('language', 'settings.language') +
           option('clock', 'settings.clock', 'settings.clockHint') +
           option('screensaver', 'settings.screensaver', 'settings.screensaverHint') +
+          option('screensaverSource', 'settings.screensaverSource', 'settings.screensaverSourceHint') +
           option('detailMusic', 'settings.detailMusic', 'settings.detailMusicHint') +
           option('performance', 'settings.performance', 'settings.performanceHint');
         break;

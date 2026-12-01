@@ -24,7 +24,7 @@ Erros sempre seguem o formato `{"error": "<código>", "message": "<texto em ingl
 
 Cinco códigos errados invalidam o pedido. Os tokens ficam salvos em
 `%APPDATA%\Playnite\ExtensionsData\3f6a2c1e-8b4d-4e7a-9c51-2d7e0f9a6b13\config.json`.
-No menu do Playnite: *Extensões → Playnite webOS → Desparear todas as TVs*.
+No menu do Playnite: *Extensões → CouchNite → Desparear todas as TVs*.
 
 ## Rotas
 

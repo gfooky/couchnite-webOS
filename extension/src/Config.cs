@@ -59,7 +59,7 @@ namespace PlayniteWebOS
             }
             catch (Exception e)
             {
-                logger.Error(e, "Playnite webOS: failed to read config, using defaults");
+                logger.Error(e, "CouchNite: failed to read config, using defaults");
             }
 
             return new PluginConfig();

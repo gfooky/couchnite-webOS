@@ -1,8 +1,10 @@
-# Playnite webOS
+# CouchNite
+
+<p align="center"><img src="branding/couchnite-original.jpg" alt="CouchNite" width="280"></p>
 
 Sua biblioteca do [Playnite](https://playnite.link) na TV LG (webOS): navegue pelos jogos no sofá e, ao escolher um, ele abre no PC e a TV troca para ele (entrada HDMI ou Moonlight).
 
-> Nome provisório. Projeto independente, sem relação com o Playnite ou com a LG.
+> Projeto independente, sem relação com o Playnite ou com a LG.
 
 ## Como funciona
 
@@ -41,10 +43,10 @@ Abra o Playnite. Na primeira vez o Windows pode perguntar se o Playnite pode ace
 Se a TV não encontrar o PC, libere a porta manualmente (PowerShell como administrador):
 
 ```powershell
-New-NetFirewallRule -DisplayName "Playnite webOS" -Direction Inbound -Protocol TCP -LocalPort 7380 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "CouchNite" -Direction Inbound -Protocol TCP -LocalPort 7380 -Action Allow -Profile Private
 ```
 
-No Playnite, *Menu → Extensões → Playnite webOS* mostra o endereço do servidor e as TVs pareadas.
+No Playnite, *Menu → Extensões → CouchNite* mostra o endereço do servidor e as TVs pareadas.
 
 ## App da TV
 
@@ -130,6 +132,4 @@ Versão 0.4: em uso numa TV LG com Homebrew Channel. Ainda falta:
 - [ ] Ligar o PC pela TV (Wake-on-LAN).
 - [ ] Abrir o Moonlight já conectado no PC/jogo certo.
 - [ ] Filtros por plataforma/gênero na Biblioteca.
-- [ ] Protetor de tela: embaralhar sem repetir (mostrar todos antes de recomeçar) em vez de sortear a cada troca.
-- [ ] Protetor de tela: escolher em Ajustes a fonte das imagens (toda a biblioteca, favoritos, instalados ou jogados recentemente).
 - [ ] Testar em TVs reais de várias versões do webOS.

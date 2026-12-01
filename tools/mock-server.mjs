@@ -1,4 +1,4 @@
-// Fake Playnite webOS extension: same API (docs/API.md), made-up library.
+// Fake CouchNite extension: same API (docs/API.md), made-up library.
 // Also serves ../tv so the TV app can be opened at http://localhost:7380/.
 // Usage: node tools/mock-server.mjs   (pairing code is printed here)
 import http from 'node:http';
@@ -210,5 +210,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Mock Playnite webOS em http://localhost:${PORT}  (app da TV: http://localhost:${PORT}/)`);
+  console.log(`Mock CouchNite em http://localhost:${PORT}  (app da TV: http://localhost:${PORT}/)`);
 });

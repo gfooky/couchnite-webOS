@@ -19,7 +19,8 @@
     waitForGame: 45, // seconds to wait for the game to open before switching inputs (0 = no wait)
     clock: '24h', // 24h | 12h | off
     screensaver: 5, // minutes idle before the artwork slideshow (0 = off)
-    accent: 'violet', // key of PW.ui.ACCENTS
+    screensaverSource: 'all', // all | favorites | installed | recent
+    accent: 'orange', // key of PW.ui.ACCENTS (orange matches the CouchNite logo)
     cardSize: 'medium', // small | medium | large
     cardStyle: 'cover', // cover (portrait) | banner (landscape artwork + logo)
     previewSound: false,

@@ -139,13 +139,13 @@ namespace PlayniteWebOS.Api
                 }
                 catch (Exception e)
                 {
-                    logger.Debug($"Playnite webOS: warm-up skipped {game.Name}: {e.Message}");
+                    logger.Debug($"CouchNite: warm-up skipped {game.Name}: {e.Message}");
                 }
 
                 done++;
             }
 
-            logger.Info($"Playnite webOS: image cache ready for {done} games");
+            logger.Info($"CouchNite: image cache ready for {done} games");
         }
 
         private string ResolveLocal(string fileRef)
@@ -235,7 +235,7 @@ namespace PlayniteWebOS.Api
             catch (Exception e)
             {
                 // e.g. WebP, which GDI+ can't decode: fall back to the original file
-                logger.Debug($"Playnite webOS: could not resize {path}: {e.Message}");
+                logger.Debug($"CouchNite: could not resize {path}: {e.Message}");
                 return null;
             }
         }

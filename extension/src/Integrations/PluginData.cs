@@ -69,7 +69,7 @@ namespace PlayniteWebOS.Integrations
             }
             catch (Exception e)
             {
-                logger.Warn(e, "Playnite webOS: could not scan extension data folders");
+                logger.Warn(e, "CouchNite: could not scan extension data folders");
             }
         }
 
@@ -94,7 +94,7 @@ namespace PlayniteWebOS.Integrations
             }
             catch (Exception e)
             {
-                logger.Debug("Playnite webOS: extension data skipped: " + e.Message);
+                logger.Debug("CouchNite: extension data skipped: " + e.Message);
                 return null;
             }
         }

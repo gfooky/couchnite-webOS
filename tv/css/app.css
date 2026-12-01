@@ -2197,3 +2197,11 @@ body {
   margin: 12px 6px;
   font-size: 20px;
 }
+
+/* CouchNite logo on the connect screen */
+.brand-logo {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  margin-right: 18px;
+}

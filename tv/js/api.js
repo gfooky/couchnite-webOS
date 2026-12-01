@@ -1,4 +1,4 @@
-/* Client for the Playnite webOS extension API (docs/API.md). */
+/* Client for the CouchNite extension API (docs/API.md). */
 (function () {
   'use strict';
   var PW = (window.PW = window.PW || {});

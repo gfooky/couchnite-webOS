@@ -63,7 +63,7 @@ namespace PlayniteWebOS.Http
                         break;
                     }
 
-                    logger.Error(e, "Playnite webOS: accept failed");
+                    logger.Error(e, "CouchNite: accept failed");
                     continue;
                 }
 
@@ -103,7 +103,7 @@ namespace PlayniteWebOS.Http
                     }
                     catch (Exception e)
                     {
-                        logger.Error(e, $"Playnite webOS: error handling {request.Method} {request.Path}");
+                        logger.Error(e, $"CouchNite: error handling {request.Method} {request.Path}");
                         response = HttpResponse.Error(500, "internal_error", e.Message);
                     }
                 }
@@ -128,7 +128,7 @@ namespace PlayniteWebOS.Http
             }
             catch (Exception e)
             {
-                logger.Debug($"Playnite webOS: connection error: {e.Message}");
+                logger.Debug($"CouchNite: connection error: {e.Message}");
             }
             finally
             {

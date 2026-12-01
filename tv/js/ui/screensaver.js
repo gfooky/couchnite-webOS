@@ -75,14 +75,66 @@
       if (screen && screen.onResume) screen.onResume();
     },
 
+    /** Games whose artwork the slideshow uses, per Settings (falls back to the whole library). */
+    pool: function () {
+      var games = this.app.games.filter(function (g) {
+        return g.background;
+      });
+      var source = this.app.settings.screensaverSource;
+      var picked = games;
+      if (source === 'favorites') {
+        picked = games.filter(function (g) {
+          return g.favorite;
+        });
+      } else if (source === 'installed') {
+        picked = games.filter(function (g) {
+          return g.installed;
+        });
+      } else if (source === 'recent') {
+        picked = games
+          .filter(function (g) {
+            return g.lastActivity;
+          })
+          .sort(function (a, b) {
+            return a.lastActivity < b.lastActivity ? 1 : -1;
+          })
+          .slice(0, 30);
+      }
+      return picked.length ? picked : games;
+    },
+
+    /**
+     * Next game: the pool is shuffled once and played through before reshuffling, so nothing
+     * repeats until everything has been shown (and a reshuffle never starts with the last one).
+     */
+    nextGame: function () {
+      var pool = this.pool();
+      if (!pool.length) return null;
+      var signature = this.app.settings.screensaverSource + ':' + pool.length;
+      if (!this.queue || !this.queue.length || this.queueSignature !== signature) {
+        var ids = pool.map(function (g) {
+          return g.id;
+        });
+        for (var i = ids.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = ids[i];
+          ids[i] = ids[j];
+          ids[j] = tmp;
+        }
+        if (ids.length > 1 && ids[ids.length - 1] === this.lastId) ids.unshift(ids.pop());
+        this.queue = ids;
+        this.queueSignature = signature;
+      }
+      var id = this.queue.pop();
+      this.lastId = id;
+      return this.app.gameById(id) || this.nextGame();
+    },
+
     next: function () {
       var self = this;
       var app = this.app;
-      var pool = app.games.filter(function (g) {
-        return g.background;
-      });
-      if (!pool.length) return;
-      var game = pool[Math.floor(Math.random() * pool.length)];
+      var game = this.nextGame();
+      if (!game) return;
       var url = app.api.imageUrl(game, 'background', 1280);
       var image = new Image();
       image.onload = function () {

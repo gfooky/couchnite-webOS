@@ -45,7 +45,7 @@ namespace PlayniteWebOS.Api
                 }
                 catch (Exception e)
                 {
-                    logger.Warn(e, "Playnite webOS: could not read library plugin icons");
+                    logger.Warn(e, "CouchNite: could not read library plugin icons");
                 }
 
                 iconsByName = map;

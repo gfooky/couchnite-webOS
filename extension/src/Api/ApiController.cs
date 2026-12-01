@@ -96,7 +96,7 @@ namespace PlayniteWebOS.Api
                 {
                     var body = request.ReadJson<PairRequestBody>();
                     var requestId = pairing.RequestPairing(body.deviceName);
-                    logger.Info($"Playnite webOS: pairing requested by {request.RemoteAddress}");
+                    logger.Info($"CouchNite: pairing requested by {request.RemoteAddress}");
                     return HttpResponse.Json(new { requestId, expiresInSeconds = 300 });
                 }
 
@@ -320,7 +320,7 @@ namespace PlayniteWebOS.Api
                 }
             });
 
-            logger.Info($"Playnite webOS: {action} requested for {game.Name}");
+            logger.Info($"CouchNite: {action} requested for {game.Name}");
             events.Publish(action == "start" ? "gameStarting" : "gameInstalling", new { id = game.Id, name = game.Name });
             return HttpResponse.Json(new { ok = true, action });
         }

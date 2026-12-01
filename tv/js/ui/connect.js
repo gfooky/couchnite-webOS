@@ -34,7 +34,7 @@
       'div',
       'screen center connect',
       '<div class="panel">' +
-        '<div class="brand big"><span class="brand-mark"></span><span>Playnite webOS</span></div>' +
+        '<div class="brand big"><img class="brand-logo" src="img/logo.png" alt=""><span>CouchNite</span></div>' +
         '<h1>' +
         esc(t('connect.title')) +
         '</h1>' +

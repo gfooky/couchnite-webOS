@@ -111,7 +111,7 @@ namespace PlayniteWebOS
             api.Notifications.Remove(NotificationId(request.Id));
             api.Notifications.Add(new NotificationMessage(
                 "pnwebos-paired-" + device.Id,
-                Loc.T($"Playnite webOS: \"{device.Name}\" is now paired.", $"Playnite webOS: \"{device.Name}\" foi pareado."),
+                Loc.T($"CouchNite: \"{device.Name}\" is now paired.", $"CouchNite: \"{device.Name}\" foi pareado."),
                 NotificationType.Info));
             return device;
         }
@@ -152,15 +152,15 @@ namespace PlayniteWebOS
         private void ShowCode(PendingPair request)
         {
             var text = Loc.T(
-                $"Playnite webOS: \"{request.DeviceName}\" wants to connect. Code: {request.Code}",
-                $"Playnite webOS: \"{request.DeviceName}\" quer se conectar. Código: {request.Code}");
+                $"CouchNite: \"{request.DeviceName}\" wants to connect. Code: {request.Code}",
+                $"CouchNite: \"{request.DeviceName}\" quer se conectar. Código: {request.Code}");
             api.Notifications.Add(new NotificationMessage(NotificationId(request.Id), text, NotificationType.Info));
             api.MainView.UIDispatcher.BeginInvoke(new Action(() =>
                 api.Dialogs.ShowMessage(
                     Loc.T(
                         $"\"{request.DeviceName}\" wants to connect to this Playnite.\n\nEnter this code on the TV:\n\n{request.Code}\n\nIf this wasn't you, ignore it. The code expires in 5 minutes.",
                         $"\"{request.DeviceName}\" quer se conectar a este Playnite.\n\nDigite este código na TV:\n\n{request.Code}\n\nSe não foi você, ignore. O código expira em 5 minutos."),
-                    Loc.T("Playnite webOS — pairing", "Playnite webOS — pareamento"))));
+                    Loc.T("CouchNite — pairing", "CouchNite — pareamento"))));
         }
 
         private static string NotificationId(string requestId)

@@ -89,7 +89,7 @@ namespace PlayniteWebOS.Http
             }
 
             try { subscriber.Client.Close(); } catch { }
-            logger.Debug("Playnite webOS: event subscriber disconnected");
+            logger.Debug("CouchNite: event subscriber disconnected");
         }
 
         public void Dispose()

@@ -17,7 +17,7 @@ namespace PlayniteWebOS
 {
     public class PlayniteWebOSPlugin : GenericPlugin
     {
-        private const string MenuSection = "@Playnite webOS";
+        private const string MenuSection = "@CouchNite";
         private static readonly ILogger logger = LogManager.GetLogger();
 
         private ConfigStore config;
@@ -66,16 +66,16 @@ namespace PlayniteWebOS
                 PlayniteApi.Database.Games.ItemCollectionChanged += (s, e) => LibraryChanged();
                 PlayniteApi.Database.Games.ItemUpdated += (s, e) => LibraryChanged();
 
-                logger.Info($"Playnite webOS: listening on port {config.Config.Port}");
+                logger.Info($"CouchNite: listening on port {config.Config.Port}");
             }
             catch (Exception e)
             {
-                logger.Error(e, "Playnite webOS: failed to start server");
+                logger.Error(e, "CouchNite: failed to start server");
                 PlayniteApi.Notifications.Add(new NotificationMessage(
                     "pnwebos-start-error",
                     Loc.T(
-                        $"Playnite webOS: could not start the server on port {config?.Config.Port}. {e.Message}",
-                        $"Playnite webOS: não foi possível iniciar o servidor na porta {config?.Config.Port}. {e.Message}"),
+                        $"CouchNite: could not start the server on port {config?.Config.Port}. {e.Message}",
+                        $"CouchNite: não foi possível iniciar o servidor na porta {config?.Config.Port}. {e.Message}"),
                     NotificationType.Error));
             }
         }
@@ -138,7 +138,7 @@ namespace PlayniteWebOS
                 }
                 catch (Exception e)
                 {
-                    logger.Warn(e, "Playnite webOS: image warm-up failed");
+                    logger.Warn(e, "CouchNite: image warm-up failed");
                 }
                 finally
                 {
@@ -179,7 +179,7 @@ namespace PlayniteWebOS
         {
             if (config == null)
             {
-                PlayniteApi.Dialogs.ShowErrorMessage(Loc.T("The server did not start. Check the Playnite extensions.log.", "O servidor não foi iniciado. Veja o extensions.log do Playnite."), "Playnite webOS");
+                PlayniteApi.Dialogs.ShowErrorMessage(Loc.T("The server did not start. Check the Playnite extensions.log.", "O servidor não foi iniciado. Veja o extensions.log do Playnite."), "CouchNite");
                 return;
             }
 
@@ -209,7 +209,7 @@ namespace PlayniteWebOS
 
             sb.AppendLine();
             sb.AppendLine(Loc.T($"Open event connections: {events.Count}", $"Conexões de eventos abertas: {events.Count}"));
-            PlayniteApi.Dialogs.ShowMessage(sb.ToString(), "Playnite webOS");
+            PlayniteApi.Dialogs.ShowMessage(sb.ToString(), "CouchNite");
         }
 
         private void UnpairAll()
@@ -221,7 +221,7 @@ namespace PlayniteWebOS
 
             var answer = PlayniteApi.Dialogs.ShowMessage(
                 Loc.T("Every TV will need to pair again. Continue?", "Todas as TVs vão precisar parear de novo. Continuar?"),
-                "Playnite webOS",
+                "CouchNite",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
             if (answer == MessageBoxResult.Yes)

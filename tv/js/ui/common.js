@@ -98,7 +98,7 @@
     teal: '#2ec4b6',
     green: '#5cc86f',
     yellow: '#f2c94c',
-    orange: '#ff8a3d',
+    orange: '#fe6c06', // the CouchNite sofa
     red: '#ff5d6c',
     pink: '#ff6fb5'
   };
