@@ -27,7 +27,6 @@
   /* ----------------------------------------------------------------- home */
 
   var ROW_LIMIT = 30;
-  var HERO_TRAILER_DELAY_MS = 2500;
 
   function HomeScreen(app) {
     this.app = app;
@@ -75,8 +74,10 @@
     }
   };
 
+  /** Rows in the order and with the visibility chosen in Settings (empty rows are skipped). */
   HomeScreen.prototype.buildRows = function () {
     var games = this.app.games;
+    var lang = PW.i18n.current() === 'pt' ? 'pt-BR' : 'en';
     function newestFirst(field) {
       return function (a, b) {
         var x = a[field] || '';
@@ -84,70 +85,65 @@
         return x === y ? 0 : x < y ? 1 : -1;
       };
     }
-    var rows = [];
-    rows.push({
-      key: 'continue',
-      items: games
-        .filter(function (g) {
-          return g.lastActivity;
-        })
-        .sort(newestFirst('lastActivity'))
-    });
-    rows.push({
-      key: 'favorites',
-      filter: 'favorite',
-      items: games.filter(function (g) {
-        return g.favorite;
-      })
-    });
-    rows.push({
-      key: 'installed',
-      filter: 'installed',
-      items: games.filter(function (g) {
-        return g.installed;
-      })
-    });
-    rows.push({ key: 'added', items: games.slice().sort(newestFirst('added')) });
-
-    // One row per library (Steam, Epic, GOG, … and Local): recently played first, then A–Z.
-    var lang = PW.i18n.current() === 'pt' ? 'pt-BR' : 'en';
-    sourcesOf(games).forEach(function (entry) {
-      rows.push({
-        key: 'source:' + entry.source,
-        title: sourceLabel(entry.source),
-        source: entry.source,
-        items: games
-          .filter(function (g) {
-            return sourceOf(g) === entry.source;
-          })
-          .sort(function (a, b) {
-            var x = a.lastActivity || '';
-            var y = b.lastActivity || '';
-            if (x !== y) return x < y ? 1 : -1;
-            return String(a.sortName || a.name).localeCompare(String(b.sortName || b.name), lang, { sensitivity: 'base' });
-          })
-      });
-    });
-
-    rows.push({
-      key: 'mostPlayed',
-      items: games
-        .filter(function (g) {
-          return g.playtime > 3600;
-        })
-        .sort(function (a, b) {
-          return b.playtime - a.playtime;
-        })
-    });
+    var builders = {
+      continue: function () {
+        return [{ key: 'continue', items: games.filter(function (g) { return g.lastActivity; }).sort(newestFirst('lastActivity')) }];
+      },
+      favorites: function () {
+        return [{ key: 'favorites', filter: 'favorite', items: games.filter(function (g) { return g.favorite; }) }];
+      },
+      installed: function () {
+        return [{ key: 'installed', filter: 'installed', items: games.filter(function (g) { return g.installed; }) }];
+      },
+      added: function () {
+        return [{ key: 'added', items: games.slice().sort(newestFirst('added')) }];
+      },
+      // one row per library (Steam, Epic, GOG, ... and Local): recently played first, then A-Z
+      sources: function () {
+        return sourcesOf(games).map(function (entry) {
+          return {
+            key: 'source:' + entry.source,
+            title: sourceLabel(entry.source),
+            source: entry.source,
+            items: games
+              .filter(function (g) {
+                return sourceOf(g) === entry.source;
+              })
+              .sort(function (a, b) {
+                var x = a.lastActivity || '';
+                var y = b.lastActivity || '';
+                if (x !== y) return x < y ? 1 : -1;
+                return String(a.sortName || a.name).localeCompare(String(b.sortName || b.name), lang, { sensitivity: 'base' });
+              })
+          };
+        });
+      },
+      mostPlayed: function () {
+        return [
+          {
+            key: 'mostPlayed',
+            items: games
+              .filter(function (g) {
+                return g.playtime > 3600;
+              })
+              .sort(function (a, b) {
+                return b.playtime - a.playtime;
+              })
+          }
+        ];
+      }
+    };
     var titles = { continue: 'row.continue', favorites: 'row.favorites', installed: 'row.installed', added: 'row.added', mostPlayed: 'row.mostPlayed' };
-    return rows
-      .filter(function (row) {
-        return row.items.length > 0;
-      })
-      .map(function (row) {
+    var rows = [];
+    this.app.homeRowsConfig().forEach(function (config) {
+      if (!config.on || !builders[config.key]) return;
+      builders[config.key]().forEach(function (row) {
+        if (!row.items.length) return;
         if (!row.title) row.title = t(titles[row.key]);
-        return row;
+        rows.push(row);
       });
+    });
+    return rows;
   };
 
   var ROW_CHUNK = 12; // cards built per row at a time; more are added as the focus moves right
@@ -266,6 +262,7 @@
     // Coming back from this game's page with its trailer still playing: keep it going here.
     var kept = PW.Trailer.claimParked(this, this.heroGameId);
     setTimeout(function () {
+      if (Screens.current() !== self) return; // another screen opened meanwhile
       if (self.lastFocus && self.el.contains(self.lastFocus)) Nav.focus(self.lastFocus);
       var game = self.app.gameById(self.heroGameId);
       if (game && !kept) self.scheduleHeroTrailer(game);
@@ -347,14 +344,15 @@
   HomeScreen.prototype.scheduleHeroTrailer = function (game) {
     var self = this;
     clearTimeout(this.trailerTimer);
-    if (!this.app.settings.homeTrailers || this.app.settings.performance) return;
+    var settings = this.app.settings;
+    if (!settings.homeTrailers || settings.performance) return;
     var url = this.app.api.trailerUrl(game, true);
     if (!url) return;
     this.trailerTimer = setTimeout(function () {
       if (self.heroGameId !== game.id || Screens.current() !== self) return;
-      PW.Trailer.attach(self, true);
-      PW.Trailer.load(game.id, url, true);
-    }, HERO_TRAILER_DELAY_MS);
+      PW.Trailer.attach(self, !settings.previewSound);
+      PW.Trailer.load(game.id, url, !settings.previewSound);
+    }, (Number(settings.previewDelay) || 2.5) * 1000);
   };
 
   HomeScreen.prototype.stopHeroVideo = function () {

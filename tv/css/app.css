@@ -588,7 +588,7 @@ input {
 
 .chip.active {
   border-color: var(--accent);
-  background: rgba(140, 123, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .chip.focused {
@@ -1571,4 +1571,90 @@ body.perf .spinner {
   font-size: 72px;
   font-weight: 300;
   margin: 0;
+}
+
+/* ------------------------------------------------ card size and style (Settings) */
+
+body {
+  --card-w: 220px;
+  --card-h: 330px;
+}
+
+.card,
+.poster {
+  width: var(--card-w);
+}
+
+.poster {
+  height: var(--card-h);
+}
+
+.row {
+  height: calc(var(--card-h) + 156px);
+}
+
+.grid-inner .card {
+  height: calc(var(--card-h) + 44px);
+}
+
+/* banner cards: artwork with the game's logo centered on it */
+.cards-banner .poster img:not(.banner-logo) {
+  object-fit: cover;
+}
+
+.banner-logo {
+  position: absolute;
+  left: 12%;
+  top: 14%;
+  width: 76% !important;
+  height: 72% !important;
+  object-fit: contain !important;
+}
+
+.banner-name {
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 24px;
+}
+
+/* ------------------------------------------------------------ settings sections */
+
+.settings-section {
+  margin: 26px 0 12px 6px;
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.settings-section:first-child {
+  margin-top: 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  margin-right: 12px;
+  vertical-align: -3px;
+}
+
+.setting-value {
+  color: var(--accent);
+}
+
+.home-rows .setting.off {
+  opacity: 0.5;
+}
+
+.home-rows .order {
+  display: inline-block;
+  width: 44px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.home-rows .lead {
+  margin-bottom: 24px;
 }

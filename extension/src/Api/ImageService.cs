@@ -92,6 +92,9 @@ namespace PlayniteWebOS.Api
         public static readonly int[] CoverWidths = { 264, 520 };
         public const int BackgroundWidth = 1280;
         public const int LogoWidth = 900;
+        // Artwork-style cards (landscape): background and logo
+        public const int BannerWidth = 480;
+        public const int BannerLogoWidth = 400;
 
         /// <summary>
         /// Prepares the resized images of every game ahead of time, so the TV never waits for a
@@ -122,12 +125,14 @@ namespace PlayniteWebOS.Api
                     if (background != null)
                     {
                         GetResized(background, BackgroundWidth, false);
+                        GetResized(background, BannerWidth, false);
                     }
 
                     var logo = extras.PathFor(game.Id, ExtraMetadata.Logo);
                     if (File.Exists(logo))
                     {
                         GetResized(logo, LogoWidth, true);
+                        GetResized(logo, BannerLogoWidth, true);
                     }
                 }
                 catch (Exception e)

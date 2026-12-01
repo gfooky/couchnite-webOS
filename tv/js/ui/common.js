@@ -68,7 +68,9 @@
       Nav.clear();
       Nav.setScope(screen.el);
       if (screen.onShow) screen.onShow();
-      Nav.focusFirst(focusNode);
+      // onShow may have redrawn the screen and pointed lastFocus at the new element
+      var live = screen.lastFocus && screen.el.contains(screen.lastFocus) ? screen.lastFocus : focusNode;
+      Nav.focusFirst(live);
     }
   };
 
@@ -86,6 +88,39 @@
 
   /** Cover size requested from the PC: 220px cards, a bit more for the focus zoom. */
   var COVER_WIDTH = 264;
+  /** Banner cards: background and logo sizes (the PC pre-resizes these too). */
+  var BANNER_WIDTH = 480;
+  var BANNER_LOGO_WIDTH = 400;
+
+  var ACCENTS = {
+    violet: '#8c7bff',
+    blue: '#4c8dff',
+    teal: '#2ec4b6',
+    green: '#5cc86f',
+    yellow: '#f2c94c',
+    orange: '#ff8a3d',
+    red: '#ff5d6c',
+    pink: '#ff6fb5'
+  };
+
+  var CARD_SIZES = {
+    cover: { small: [180, 270], medium: [220, 330], large: [260, 390] },
+    banner: { small: [300, 169], medium: [360, 203], large: [420, 236] }
+  };
+
+  /** Card size for the settings, plus the library grid geometry derived from it. */
+  function cardLayout(settings) {
+    var style = CARD_SIZES[settings.cardStyle] ? settings.cardStyle : 'cover';
+    var size = CARD_SIZES[style][settings.cardSize] || CARD_SIZES[style].medium;
+    var colStep = size[0] + 36;
+    return {
+      width: size[0],
+      height: size[1],
+      colStep: colStep,
+      rowStep: size[1] + 44 + 40, // poster + title + gap
+      columns: Math.max(1, Math.floor((1920 - 192 + 36) / colStep))
+    };
+  }
 
   /** Shown over the cover while the card has focus: time played and store. */
   function cardInfoHtml(game) {
@@ -138,8 +173,20 @@
   }
 
   function cardHtml(app, game, imageWidth) {
-    var url = app.api.imageUrl(game, 'cover', imageWidth || COVER_WIDTH);
-    var poster = url ? '<img alt="" data-src="' + esc(url) + '">' : '<div class="poster-fallback">' + esc(game.name) + '</div>';
+    var poster;
+    if (app.settings.cardStyle === 'banner') {
+      // landscape: the game's background with its logo on top
+      var art = app.api.imageUrl(game, 'background', BANNER_WIDTH) || app.api.imageUrl(game, 'cover', BANNER_WIDTH);
+      var logo = app.api.imageUrl(game, 'logo', BANNER_LOGO_WIDTH);
+      poster =
+        (art ? '<img alt="" data-src="' + esc(art) + '">' : '') +
+        (logo
+          ? '<img class="banner-logo" alt="" data-src="' + esc(logo) + '">'
+          : '<div class="poster-fallback banner-name">' + esc(game.name) + '</div>');
+    } else {
+      var url = app.api.imageUrl(game, 'cover', imageWidth || COVER_WIDTH);
+      poster = url ? '<img alt="" data-src="' + esc(url) + '">' : '<div class="poster-fallback">' + esc(game.name) + '</div>';
+    }
     return (
       '<div class="card focusable" data-act="open" data-id="' +
       esc(game.id) +
@@ -185,6 +232,10 @@
   function loadImage(img) {
     if (!img || !img.hasAttribute('data-src')) return;
     img.onerror = function () {
+      if (img.classList.contains('banner-logo')) {
+        img.outerHTML = '<div class="poster-fallback banner-name">' + esc(img.closest('.card').querySelector('.card-title').textContent) + '</div>';
+        return;
+      }
       var poster = img.parentNode;
       var card = img.closest('.card');
       if (poster && card) {
@@ -203,7 +254,8 @@
     var cards = track.children;
     var start = fromCard ? Array.prototype.indexOf.call(cards, fromCard) : 0;
     for (var i = Math.max(0, start); i < cards.length && i < start + count; i++) {
-      loadImage(cards[i].querySelector('img[data-src]'));
+      var images = cards[i].querySelectorAll('img[data-src]');
+      for (var j = 0; j < images.length; j++) loadImage(images[j]);
     }
   }
 
@@ -320,6 +372,8 @@
   PW.ui = {
     bindActions: bindActions,
     cardHtml: cardHtml,
+    cardLayout: cardLayout,
+    ACCENTS: ACCENTS,
     shadeColor: shadeColor,
     ICONS: ICONS,
     titleHtml: titleHtml,

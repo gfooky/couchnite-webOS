@@ -89,8 +89,8 @@
   Api.prototype.pairConfirm = function (requestId, code) {
     return this.request('POST', '/api/pair/confirm', { requestId: requestId, code: code });
   };
-  Api.prototype.games = function () {
-    return this.request('GET', '/api/games', undefined, 30000);
+  Api.prototype.games = function (includeHidden) {
+    return this.request('GET', '/api/games' + (includeHidden ? '?hidden=1' : ''), undefined, 30000);
   };
   Api.prototype.game = function (id) {
     return this.request('GET', '/api/games/' + encodeURIComponent(id));

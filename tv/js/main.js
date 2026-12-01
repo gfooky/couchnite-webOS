@@ -18,7 +18,15 @@
     language: 'auto', // auto (TV language) | en | pt
     waitForGame: 45, // seconds to wait for the game to open before switching inputs (0 = no wait)
     clock: '24h', // 24h | 12h | off
-    screensaver: 5 // minutes idle before the artwork slideshow (0 = off)
+    screensaver: 5, // minutes idle before the artwork slideshow (0 = off)
+    accent: 'violet', // key of PW.ui.ACCENTS
+    cardSize: 'medium', // small | medium | large
+    cardStyle: 'cover', // cover (portrait) | banner (landscape artwork + logo)
+    previewSound: false,
+    previewDelay: 2.5, // seconds the focus rests on a game before its trailer starts
+    librarySort: 'name', // name | lastActivity | added | playtime
+    showHidden: false,
+    homeRows: null // [{key, on}] in display order; null = defaults
   };
 
   var App = {
@@ -50,14 +58,18 @@
     },
 
     /** Rebuilds every screen (used after a language change). */
-    restartUi: function (reopen) {
+    restartUi: function (reopen, focusSelector) {
       PW.i18n.setLanguage(this.settings.language);
       if (!this.server || !this.server.token) {
         Screens.reset(new PW.ConnectScreen(this));
         return;
       }
       Screens.reset(new PW.HomeScreen(this));
-      if (reopen === 'settings') Screens.push(new PW.SettingsScreen(this));
+      if (reopen === 'settings') {
+        var settings = new PW.SettingsScreen(this);
+        Screens.push(settings);
+        if (focusSelector) Nav.focus(settings.el.querySelector(focusSelector));
+      }
     },
 
     useServer: function (server) {
@@ -85,7 +97,38 @@
 
     /** Settings that change the whole page (classes and CSS variables on <body>). */
     applyLook: function () {
-      document.body.classList.toggle('perf', !!this.settings.performance);
+      var s = this.settings;
+      var body = document.body;
+      body.classList.toggle('perf', !!s.performance);
+      body.style.setProperty('--accent', PW.ui.ACCENTS[s.accent] || PW.ui.ACCENTS.violet);
+      var layout = PW.ui.cardLayout(s);
+      body.style.setProperty('--card-w', layout.width + 'px');
+      body.style.setProperty('--card-h', layout.height + 'px');
+      body.classList.toggle('cards-banner', s.cardStyle === 'banner');
+    },
+
+    /** Home rows in display order, with new row types added (on) at the end. */
+    homeRowsConfig: function () {
+      var defaults = ['continue', 'favorites', 'installed', 'added', 'sources', 'mostPlayed'];
+      var saved = (this.settings.homeRows || []).filter(function (r) {
+        return defaults.indexOf(r.key) >= 0;
+      });
+      var known = saved.map(function (r) {
+        return r.key;
+      });
+      defaults.forEach(function (key) {
+        if (known.indexOf(key) < 0) saved.push({ key: key, on: true });
+      });
+      return saved.map(function (r) {
+        return { key: r.key, on: r.on !== false };
+      });
+    },
+
+    /** Redraws every open screen with the current data and settings. */
+    refreshScreens: function () {
+      Screens.stack.forEach(function (screen) {
+        if (screen.refresh) screen.refresh();
+      });
     },
 
     openHome: function () {
@@ -175,7 +218,7 @@
 
     loadLibrary: function () {
       var self = this;
-      return this.api.games().then(function (result) {
+      return this.api.games(this.settings.showHidden).then(function (result) {
         self.games = result.items || [];
         self.index = {};
         self.games.forEach(function (game) {

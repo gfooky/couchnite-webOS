@@ -149,9 +149,21 @@
         return matchesFilter(g, self.filter);
       })
       .sort(function (a, b) {
+        var by = app.settings.librarySort;
+        if (by === 'lastActivity' || by === 'added') {
+          var x = a[by] || '';
+          var y = b[by] || '';
+          if (x !== y) return x < y ? 1 : -1;
+        } else if (by === 'playtime' && a.playtime !== b.playtime) {
+          return b.playtime - a.playtime;
+        }
         return String(a.sortName || a.name).localeCompare(String(b.sortName || b.name), lang, { sensitivity: 'base' });
       });
     this.el.querySelector('.total').textContent = t(list.length === 1 ? 'library.count.one' : 'library.count.other', { n: list.length });
+    var layout = PW.ui.cardLayout(app.settings);
+    COLUMNS = layout.columns;
+    COL_STEP = layout.colStep;
+    ROW_STEP = layout.rowStep;
     this.list = list;
     this.built = {};
     this.lastIndex = 0;
@@ -163,9 +175,10 @@
 
   /* The grid only builds the cards around the focus (a few rows up and down); the rest are
      empty space with the right height, so the TV never holds hundreds of cards and images. */
+  // Columns and steps come from the card size in Settings (PW.ui.cardLayout).
   var COLUMNS = 7;
-  var COL_STEP = 256; // 220px card + 36px gap
-  var ROW_STEP = 414; // 374px card + 40px gap
+  var COL_STEP = 256;
+  var ROW_STEP = 414;
   var GRID_TOP = 24;
   var GRID_LEFT = 96;
   var GRID_BOTTOM = 120;
@@ -196,7 +209,8 @@
       card.style.top = GRID_TOP + Math.floor(i / COLUMNS) * ROW_STEP + 'px';
       card.style.left = GRID_LEFT + (i % COLUMNS) * COL_STEP + 'px';
       this.gridInner.appendChild(card);
-      loadImage(card.querySelector('img[data-src]'));
+      var images = card.querySelectorAll('img[data-src]');
+      for (var k = 0; k < images.length; k++) loadImage(images[k]);
       built[i] = card;
     }
   };
@@ -253,6 +267,7 @@
     var self = this;
     var target = this.lastFocus;
     setTimeout(function () {
+      if (Screens.current() !== self) return; // another screen opened meanwhile
       if (target && self.el.contains(target)) Nav.focus(target);
       else if (!self.focusIndex(self.lastIndex || 0)) Nav.focusFirst(self.el.querySelector('.status-chips .chip.active'));
     }, 0);
