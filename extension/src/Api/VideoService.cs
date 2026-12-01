@@ -10,7 +10,7 @@ namespace PlayniteWebOS.Api
     /// </summary>
     public static class VideoService
     {
-        public static HttpResponse Serve(string path, string rangeHeader)
+        public static HttpResponse Serve(string path, string rangeHeader, string contentType = "video/mp4")
         {
             if (!File.Exists(path))
             {
@@ -63,7 +63,7 @@ namespace PlayniteWebOS.Api
             var response = new HttpResponse
             {
                 Status = partial ? 206 : 200,
-                ContentType = "video/mp4",
+                ContentType = contentType,
                 BodyStream = file,
                 BodyLength = end - start + 1
             };

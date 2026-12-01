@@ -1658,3 +1658,159 @@ body {
 .home-rows .lead {
   margin-bottom: 24px;
 }
+
+/* --------------------------------------------- game page: scrolling column + sections */
+
+.detail-main {
+  height: 910px;
+  overflow: hidden;
+  position: relative;
+}
+
+.detail-main .scroll-inner {
+  padding-bottom: 80px;
+}
+
+.detail-section {
+  display: block;
+  margin-top: 40px;
+  padding: 24px 28px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  max-width: 1150px;
+  cursor: default;
+}
+
+.detail-section.focused {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+
+.detail-section h3 {
+  margin: 0 0 18px;
+  font-size: 28px;
+}
+
+.detail-section h3 .muted {
+  font-size: 22px;
+  font-weight: 400;
+  margin-left: 10px;
+}
+
+.detail-section .stats {
+  margin-bottom: 0;
+}
+
+.progress {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.achievement-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.achievement {
+  display: flex;
+  align-items: center;
+  width: 50%;
+  padding: 8px 16px 8px 0;
+}
+
+.achievement img,
+.achievement-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  margin-right: 16px;
+  flex: none;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.achievement b {
+  display: block;
+  font-size: 22px;
+}
+
+.achievement small {
+  display: block;
+  font-size: 18px;
+  color: var(--muted);
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 470px;
+}
+
+.sessions > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 22px;
+}
+
+.sessions > div:last-child {
+  border-bottom: 0;
+}
+
+.sessions span {
+  color: var(--muted);
+}
+
+.shots {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.shot {
+  width: 352px;
+  height: 198px;
+  padding: 0;
+  margin: 0 20px 20px 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  transition: transform 0.12s ease;
+}
+
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.shot.focused {
+  box-shadow: 0 0 0 4px #fff;
+  transform: scale(1.04);
+}
+
+.shot-viewer {
+  background: #000;
+}
+
+.shot-viewer img {
+  width: 1920px;
+  height: 1080px;
+  object-fit: contain;
+}
+
+.shot-count {
+  position: absolute;
+  right: 64px;
+  bottom: 48px;
+  font-size: 26px;
+  color: var(--muted);
+}

@@ -28,6 +28,8 @@ namespace PlayniteWebOS.Api
         private readonly IPlayniteAPI api;
         private readonly string cacheDir;
 
+        public string CacheDir => cacheDir;
+
         public ImageService(IPlayniteAPI api, string cacheDir)
         {
             this.api = api;

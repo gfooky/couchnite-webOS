@@ -26,6 +26,7 @@
     previewDelay: 2.5, // seconds the focus rests on a game before its trailer starts
     librarySort: 'name', // name | lastActivity | added | playtime
     showHidden: false,
+    detailMusic: true, // UniPlaySong music on the game page
     homeRows: null // [{key, on}] in display order; null = defaults
   };
 

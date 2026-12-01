@@ -1,6 +1,7 @@
 using Playnite.SDK;
 using Playnite.SDK.Models;
 using PlayniteWebOS.Http;
+using PlayniteWebOS.Integrations;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -27,6 +28,7 @@ namespace PlayniteWebOS.Api
         private readonly ImageService images;
         private readonly ExtraMetadata extras;
         private readonly LibraryIcons libraryIcons;
+        private readonly PluginData pluginData;
         private readonly string version;
 
         public ConcurrentDictionary<Guid, RunningGame> Running { get; } = new ConcurrentDictionary<Guid, RunningGame>();
@@ -40,6 +42,7 @@ namespace PlayniteWebOS.Api
             this.extras = extras;
             this.version = version;
             libraryIcons = new LibraryIcons(api);
+            pluginData = new PluginData(api, System.IO.Path.Combine(images.CacheDir, "..", "extensions"));
         }
 
         private class PairRequestBody
@@ -211,6 +214,22 @@ namespace PlayniteWebOS.Api
                         RequireMethod(request, "GET");
                         int.TryParse(request.Q("w"), out width);
                         return images.ServeFile(extras.PathFor(game.Id, ExtraMetadata.Logo), width, true);
+                    case "extras":
+                        RequireMethod(request, "GET");
+                        return HttpResponse.Json(pluginData.Extras(game));
+                    case "screenshots":
+                        RequireMethod(request, "GET");
+                        return HttpResponse.Json(new { items = pluginData.Screenshots(game) });
+                    case "music":
+                        RequireMethod(request, "GET");
+                        var music = pluginData.MusicFile(game.Id);
+                        return music == null
+                            ? HttpResponse.Error(404, "no_music", "This game has no music.")
+                            : VideoService.Serve(music, request.Header("Range"), AudioType(music));
+                    case "achievement-icon":
+                        RequireMethod(request, "GET");
+                        var icon = pluginData.AchievementIconPath(request.Q("p"));
+                        return icon == null ? HttpResponse.Error(404, "no_image", "No such icon.") : images.ServeFile(icon, 96, true);
                     case "trailer":
                     case "microtrailer":
                         RequireMethod(request, "GET");
@@ -304,6 +323,20 @@ namespace PlayniteWebOS.Api
             logger.Info($"Playnite webOS: {action} requested for {game.Name}");
             events.Publish(action == "start" ? "gameStarting" : "gameInstalling", new { id = game.Id, name = game.Name });
             return HttpResponse.Json(new { ok = true, action });
+        }
+
+        private static string AudioType(string path)
+        {
+            switch (System.IO.Path.GetExtension(path).ToLowerInvariant())
+            {
+                case ".ogg":
+                case ".opus": return "audio/ogg";
+                case ".m4a":
+                case ".aac": return "audio/mp4";
+                case ".flac": return "audio/flac";
+                case ".wav": return "audio/wav";
+                default: return "audio/mpeg";
+            }
         }
 
         private PairedDevice Authenticate(HttpRequest request)

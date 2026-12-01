@@ -69,6 +69,7 @@
       }
     },
     performance: { values: [false, true], show: onOff },
+    detailMusic: { values: [true, false], show: onOff },
     homeTrailers: { values: [true, false], show: onOff },
     previewSound: { values: [false, true], show: onOff },
     previewDelay: {
@@ -159,6 +160,7 @@
       option('clock', 'settings.clock', 'settings.clockHint') +
       option('screensaver', 'settings.screensaver', 'settings.screensaverHint') +
       option('performance', 'settings.performance', 'settings.performanceHint') +
+      option('detailMusic', 'settings.detailMusic', 'settings.detailMusicHint') +
       section('settings.section.home') +
       row('homeRows', t('settings.homeRows'), t('settings.rowsOn', { n: enabledRows }), t('settings.homeRowsHint')) +
       option('homeTrailers', 'settings.homeTrailers', 'settings.homeTrailersHint') +
