@@ -6,7 +6,9 @@
   --line: rgba(255, 255, 255, 0.08);
   --text: #eef0f5;
   --muted: #9aa1b1;
-  --accent: #8c7bff;
+  --accent: #fe6c06;
+  --accent-rgb: 254, 108, 6; /* same color, for rgba(); both set from Settings by applyLook */
+  --accent-dark: #b34a00; /* the accent darkened, readable on white */
   --accent-2: #4fd1c5;
   --danger: #ff7a7a;
   --radius: 14px;
@@ -197,7 +199,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(1200px 700px at 20% 0%, rgba(140, 123, 255, 0.22), transparent 60%),
+  background: radial-gradient(1200px 700px at 20% 0%, rgba(var(--accent-rgb), 0.22), transparent 60%),
     radial-gradient(900px 600px at 100% 100%, rgba(79, 209, 197, 0.12), transparent 60%), var(--bg);
 }
 
@@ -799,7 +801,7 @@ input {
 }
 
 .setting.focused .setting-value {
-  color: #5b46ff;
+  color: var(--accent-dark);
 }
 
 .setting.input-row .field {
@@ -2073,7 +2075,7 @@ body {
 
 .settings-v2 {
   display: flex;
-  background: radial-gradient(1200px 700px at 20% 0%, rgba(140, 123, 255, 0.16), transparent 60%), var(--bg);
+  background: radial-gradient(1200px 700px at 20% 0%, rgba(var(--accent-rgb), 0.16), transparent 60%), var(--bg);
 }
 
 .settings-nav {

@@ -229,6 +229,9 @@
         if (scroller.hasAttribute('data-snap-rows') && node.closest('.row')) y = top - pad;
         else if (top - pad < y) y = top - pad;
         else if (bottom + pad > y + height) y = bottom + pad - height;
+        // Going up to something that is visible with no scroll at all (e.g. the Play button
+        // under a game page's logo): scroll all the way to the top, not just to that node.
+        if (!scroller.hasAttribute('data-snap-rows') && y <= (inner.translateY || 0) && bottom + pad <= height) y = 0;
         var maxY = Math.max(0, inner.offsetHeight - height);
         setTranslate(inner, 'Y', Math.max(0, Math.min(maxY, y)));
       }

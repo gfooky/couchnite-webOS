@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.5.0';
+  PW.VERSION = '0.5.1';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -107,7 +107,23 @@
       var s = this.settings;
       var body = document.body;
       body.classList.toggle('perf', !!s.performance);
-      body.style.setProperty('--accent', PW.ui.ACCENTS[s.accent] || PW.ui.ACCENTS.violet);
+      var accent = PW.ui.ACCENTS[s.accent] || PW.ui.ACCENTS.orange;
+      var rgb = [1, 3, 5].map(function (i) {
+        return parseInt(accent.substr(i, 2), 16);
+      });
+      body.style.setProperty('--accent', accent);
+      body.style.setProperty('--accent-rgb', rgb.join(', '));
+      // darker shade for accent text on white (focused rows)
+      body.style.setProperty(
+        '--accent-dark',
+        'rgb(' +
+          rgb
+            .map(function (c) {
+              return Math.round(c * 0.62);
+            })
+            .join(', ') +
+          ')'
+      );
       var layout = PW.ui.cardLayout(s);
       body.style.setProperty('--card-w', layout.width + 'px');
       body.style.setProperty('--card-h', layout.height + 'px');

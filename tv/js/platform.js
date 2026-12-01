@@ -34,6 +34,31 @@
     });
   }
 
+  /** Subscription: onMessage gets every response (the bridge stays alive until cancel()). */
+  function subscribe(service, method, params, onMessage) {
+    if (!isWebOS) return { cancel: function () {} };
+    var bridge = new window.PalmServiceBridge();
+    liveBridges.push(bridge);
+    bridge.onservicecallback = function (message) {
+      var result;
+      try {
+        result = JSON.parse(message);
+      } catch (e) {
+        result = { returnValue: false, errorText: String(message) };
+      }
+      onMessage(result);
+    };
+    var p = Object.assign({}, params || {}, { subscribe: true });
+    bridge.call(service.replace(/\/$/, '') + '/' + method, JSON.stringify(p));
+    return {
+      cancel: function () {
+        var index = liveBridges.indexOf(bridge);
+        if (index >= 0) liveBridges.splice(index, 1);
+        if (typeof bridge.cancel === 'function') bridge.cancel();
+      }
+    };
+  }
+
   var APP_ID = 'com.playnitewebos.app';
 
   /** The app's own background service (tv-service/): return after a game, Wake-on-LAN. */
@@ -152,6 +177,7 @@
     isWebOS: isWebOS,
     APP_ID: APP_ID,
     luna: luna,
+    subscribe: subscribe,
     service: service,
     launchApp: launchApp,
     getLocalIp: getLocalIp,

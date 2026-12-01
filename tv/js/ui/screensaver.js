@@ -26,6 +26,31 @@
       this.el = el;
       this.slides = el.querySelectorAll('.ss-slide');
       this.poke();
+      this.holdSystemScreensaver();
+    },
+
+    /**
+     * The TV asks the app in front before starting its own screensaver. While ours is on in
+     * Settings, answer no, so the TV's doesn't cover ours (or start before it).
+     */
+    holdSystemScreensaver: function () {
+      var self = this;
+      var client = PW.Platform.APP_ID;
+      PW.Platform.subscribe('luna://com.webos.service.tvpower/power', 'registerScreenSaverRequest', { clientName: client }, function (message) {
+        if (message.returnValue === false) {
+          console.warn('screensaver request:', message.errorText);
+          return;
+        }
+        if (!message.timestamp) return; // the subscription's first answer
+        var ours = !!self.minutes() && !document.hidden;
+        PW.Platform.luna('luna://com.webos.service.tvpower/power', 'responseScreenSaverRequest', {
+          clientName: client,
+          ack: !ours, // false = don't start the TV's screensaver
+          timestamp: message.timestamp
+        }).catch(function (error) {
+          console.warn('screensaver response:', error);
+        });
+      });
     },
 
     minutes: function () {
