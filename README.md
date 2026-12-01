@@ -109,9 +109,13 @@ Quando as extensões estão instaladas no Playnite, a página do jogo mostra tam
 - **UniPlaySong**: a música do jogo toca na página dele (pode ser desligado).
 - **Screenshots** de jogos da Steam (a extensão consulta a loja da Steam só com o número do jogo, e guarda por uma semana).
 
+## Busca
+
+A lupa na barra superior abre a busca: digite com o controle (o teclado da TV aparece no campo) e os resultados mudam enquanto você digita. Procura no nome, gênero, loja, plataforma e tags, sem diferenciar maiúsculas nem acentos.
+
 ## Ajustes
 
-Em seções: jogar (modo, entrada HDMI, espera pelo jogo, Moonlight), aparência (cor de destaque, tamanho e estilo dos cartões, idioma, relógio, protetor de tela, modo desempenho, música), tela inicial (quais fileiras e em que ordem, prévias de trailer), biblioteca (ordem, jogos ocultos) e **controle parental**: um PIN de 4 dígitos protege a lista de classificações etárias e tags cujos jogos ficam escondidos no app.
+Categorias à esquerda (Jogar, Aparência, Tela inicial, Biblioteca, Controle parental, PC) e opções à direita. Opções com vários valores (cor, idioma, tamanho dos cartões…) abrem uma lista com o valor atual marcado e só mudam quando você escolhe outro; Voltar cancela. O **controle parental** usa um PIN de 4 dígitos para proteger a lista de classificações etárias e tags cujos jogos ficam escondidos no app.
 
 ## Idioma
 
@@ -120,10 +124,12 @@ Para traduzir para outro idioma: copie o bloco `en` em [tv/js/i18n.js](tv/js/i18
 
 ## Situação
 
-Versão 0.3: em uso numa TV LG com Homebrew Channel. Ainda falta:
+Versão 0.4: em uso numa TV LG com Homebrew Channel. Ainda falta:
 
 - [ ] Voltar a TV para o app quando o jogo fechar (o PC precisa controlar a TV pela rede da LG).
 - [ ] Ligar o PC pela TV (Wake-on-LAN).
 - [ ] Abrir o Moonlight já conectado no PC/jogo certo.
-- [ ] Busca e filtros por plataforma/gênero na TV.
+- [ ] Filtros por plataforma/gênero na Biblioteca.
+- [ ] Protetor de tela: embaralhar sem repetir (mostrar todos antes de recomeçar) em vez de sortear a cada troca.
+- [ ] Protetor de tela: escolher em Ajustes a fonte das imagens (toda a biblioteca, favoritos, instalados ou jogados recentemente).
 - [ ] Testar em TVs reais de várias versões do webOS.

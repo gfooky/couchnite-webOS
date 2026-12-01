@@ -60,7 +60,7 @@
     this.render();
   }
 
-  LibraryScreen.prototype.actions = {
+  LibraryScreen.prototype.actions = ui.withTopbarActions({
     home: function () {
       while (Screens.stack.length > 1) Screens.pop();
     },
@@ -93,7 +93,7 @@
         if (chips[i].getAttribute('data-source') === this.source) Nav.focus(chips[i]);
       }
     }
-  };
+  });
 
   function chipHtml(act, attr, value, label, count, active, badge) {
     return (

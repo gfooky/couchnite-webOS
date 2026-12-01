@@ -1,7 +1,7 @@
 Id: PlayniteWebOS_3f6a2c1e-8b4d-4e7a-9c51-2d7e0f9a6b13
 Name: Playnite webOS
 Author: playnite-webOS
-Version: 0.3.0
+Version: 0.4.0
 Module: PlayniteWebOS.dll
 Type: GenericPlugin
 Icon: icon.png

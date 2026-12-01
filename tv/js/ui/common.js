@@ -118,7 +118,7 @@
       height: size[1],
       colStep: colStep,
       rowStep: size[1] + 44 + 40, // poster + title + gap
-      columns: Math.max(1, Math.floor((1920 - 192 + 36) / colStep))
+      columns: Math.max(1, Math.floor((1920 - 96 - 30 + 36) / colStep)) // 96px left margin, at least 30px right
     };
   }
 
@@ -339,7 +339,10 @@
   var SETTINGS_ICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>';
 
-  /** Top bar shared by Home and Library. `active` is "home" or "library". */
+  var SEARCH_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>';
+
+  /** Top bar shared by the main screens. `active` is "home", "library" or nothing. */
   function topbarHtml(active) {
     function tab(act, label) {
       return '<button class="pill focusable' + (act === active ? ' active' : '') + '" data-act="' + act + '">' + esc(t(label)) + '</button>';
@@ -360,6 +363,7 @@
       '<div class="clock">' +
       esc(PW.App.clockText()) +
       '</div>' +
+      iconButton('search', 'home.search', SEARCH_ICON) +
       iconButton('refresh', 'home.refresh', REFRESH_ICON) +
       iconButton('settings', 'home.settings', SETTINGS_ICON) +
       '</div>' +
@@ -368,8 +372,37 @@
   }
 
 
+  /** Adds the top bar's buttons to a screen's actions; a screen can override any of them. */
+  function withTopbarActions(actions) {
+    var shared = {
+      home: function () {
+        while (Screens.stack.length > 1) Screens.pop();
+      },
+      library: function () {
+        this.app.openLibrary('all', 'all');
+      },
+      search: function () {
+        this.app.openSearch();
+      },
+      refresh: function () {
+        this.app.reloadLibrary(true);
+      },
+      settings: function () {
+        Screens.push(new PW.SettingsScreen(this.app));
+      },
+      nowPlaying: function () {
+        this.app.goToRunningGame();
+      }
+    };
+    Object.keys(shared).forEach(function (name) {
+      if (!actions[name]) actions[name] = shared[name];
+    });
+    return actions;
+  }
+
   PW.Screens = Screens;
   PW.ui = {
+    withTopbarActions: withTopbarActions,
     bindActions: bindActions,
     cardHtml: cardHtml,
     cardLayout: cardLayout,

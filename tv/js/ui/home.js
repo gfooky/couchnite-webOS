@@ -51,7 +51,7 @@
     this.render();
   }
 
-  HomeScreen.prototype.actions = {
+  HomeScreen.prototype.actions = ui.withTopbarActions({
     home: function () {
       // Already home: jump back to the first row.
       var first = this.rows.querySelector('.card');
@@ -72,7 +72,7 @@
     settings: function () {
       Screens.push(new PW.SettingsScreen(this.app));
     }
-  };
+  });
 
   /** Rows in the order and with the visibility chosen in Settings (empty rows are skipped). */
   HomeScreen.prototype.buildRows = function () {

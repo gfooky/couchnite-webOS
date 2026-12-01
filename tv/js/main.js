@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.3.0';
+  PW.VERSION = '0.4.0';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -411,6 +411,11 @@
     openDetail: function (id) {
       var game = this.gameById(id);
       if (game) Screens.push(new PW.DetailScreen(this, game));
+    },
+
+    openSearch: function () {
+      if (Screens.current() instanceof PW.SearchScreen) return;
+      Screens.push(new PW.SearchScreen(this));
     },
 
     openLibrary: function (filter, source) {

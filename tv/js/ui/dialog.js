@@ -26,30 +26,46 @@
 
   /* --------------------------------------------------------------- dialog */
 
-  /** Small question on top of the current screen. Back cancels (onChoose(null)). */
+  var CHECK_ICON =
+    '<svg class="choice-check" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
+
+  /**
+   * Small question / choice list on top of the current screen. Back cancels (onChoose(null)).
+   * options.options: [{value, label, current?, swatch?}] — the current one is marked and focused,
+   * swatch is a CSS color shown next to the label. Long lists scroll.
+   */
   function DialogScreen(options) {
     this.overlay = true;
     this.options = options;
+    var hasCurrent = options.options.some(function (o) {
+      return o.current;
+    });
     this.el = el(
       'div',
       'screen dialog',
       '<div class="dialog-card"><h2>' +
         esc(options.title) +
-        '</h2><div class="dialog-options">' +
+        '</h2><div class="dialog-options scroll-y" data-scroll-pad="10" data-geo-ok><div class="scroll-inner">' +
         options.options
           .map(function (o, i) {
+            var focusHere = hasCurrent ? o.current : i === 0;
             return (
-              '<button class="btn big focusable"' +
-              (i === 0 ? ' data-autofocus="1"' : '') +
+              '<button class="btn big focusable choice' +
+              (o.current ? ' current' : '') +
+              '"' +
+              (focusHere ? ' data-autofocus="1"' : '') +
               ' data-act="choose" data-value="' +
               esc(o.value) +
               '"><span>' +
+              (o.swatch ? '<i class="swatch" style="background:' + esc(o.swatch) + '"></i>' : '') +
               esc(o.label) +
-              '</span></button>'
+              '</span>' +
+              (o.current ? CHECK_ICON : '') +
+              '</button>'
             );
           })
           .join('') +
-        '</div></div>'
+        '</div></div></div>'
     );
     bindActions(this);
   }

@@ -141,10 +141,10 @@
       var index = current.getAttribute('data-index');
       selector = act ? '[data-act="' + act + '"]' + (index ? '[data-index="' + index + '"]' : '') : null;
     }
-    var inner = this.el.querySelector('.detail-main .scroll-inner');
+    var inner = this.el.querySelector('.detail-scroll .scroll-inner');
     var scrolled = inner ? inner.translateY || 0 : 0;
     this.render(this.game, false);
-    var newInner = this.el.querySelector('.detail-main .scroll-inner');
+    var newInner = this.el.querySelector('.detail-scroll .scroll-inner');
     if (newInner && scrolled) {
       newInner.translateY = scrolled;
       newInner.style.transform = 'translate3d(0,' + -scrolled + 'px,0)';
@@ -159,21 +159,8 @@
     var altMode = mode === 'moonlight' ? 'hdmi' : 'moonlight';
     var background = app.api.imageUrl(game, 'background', 1280) || app.api.imageUrl(game, 'cover', 720);
     var cover = app.api.imageUrl(game, 'cover', 520);
-
-    var stats = [];
-    stats.push([t('detail.playtime'), PW.formatPlaytime(game.playtime) || t('detail.neverPlayed')]);
-    if (game.lastActivity) stats.push([t('detail.lastPlayed'), PW.formatRelative(game.lastActivity)]);
     var hltb = extras.howLongToBeat;
-    if (hltb && (hltb.main || hltb.extra)) stats.push([t('detail.timeToBeat'), PW.formatPlaytime(hltb.main || hltb.extra)]);
     var achievements = extras.achievements;
-    if (achievements) stats.push([t('detail.achievements'), achievements.unlocked + '/' + achievements.total]);
-    if (game.completionStatus) stats.push([t('detail.status'), game.completionStatus]);
-    if (game.criticScore) stats.push([t('detail.critics'), game.criticScore + '/100']);
-    else if (game.communityScore) stats.push([t('detail.community'), game.communityScore + '/100']);
-
-    var people = [];
-    if (game.developers && game.developers.length) people.push('<b>' + esc(t('detail.developer')) + '</b> ' + esc(game.developers.join(', ')));
-    if (game.publishers && game.publishers.length) people.push('<b>' + esc(t('detail.publisher')) + '</b> ' + esc(game.publishers.join(', ')));
 
     function button(act, label, hint, extra) {
       return (
@@ -188,7 +175,6 @@
         '</small></button>'
       );
     }
-
     var actions = game.installed
       ? button('play', ICONS.play + esc(t('detail.play')), app.modeLabel(mode), ' primary" data-autofocus="1')
       : button('play', ICONS.install + esc(t('detail.install')), t('detail.installHint'), ' primary" data-autofocus="1');
@@ -196,7 +182,35 @@
       actions += button('playAlt" data-mode="' + altMode, esc(t(altMode === 'moonlight' ? 'detail.viaMoonlight' : 'detail.viaHdmi')), app.modeLabel(altMode));
     }
     if (game.trailer) actions += button('trailer', ICONS.trailer + esc(t('detail.trailer')), null);
-    actions += button('back', esc(t('detail.back')), null);
+
+    // stat tiles (the achievements one has a progress bar)
+    var tiles = [];
+    function tile(label, value, bar) {
+      tiles.push(
+        '<div class="tile"><small>' +
+          esc(label) +
+          '</small><b>' +
+          esc(value) +
+          '</b>' +
+          (bar !== undefined ? '<div class="progress"><i style="width:' + bar + '%"></i></div>' : '') +
+          '</div>'
+      );
+    }
+    tile(t('detail.playtime'), PW.formatPlaytime(game.playtime) || t('detail.neverPlayed'));
+    if (game.lastActivity) tile(t('detail.lastPlayed'), PW.formatRelative(game.lastActivity));
+    if (hltb && (hltb.main || hltb.extra)) tile(t('detail.timeToBeat'), PW.formatPlaytime(hltb.main || hltb.extra));
+    if (achievements) {
+      tile(t('detail.achievements'), achievements.unlocked + '/' + achievements.total, achievements.total ? Math.round((achievements.unlocked / achievements.total) * 100) : 0);
+    }
+    if (game.completionStatus) tile(t('detail.status'), game.completionStatus);
+    if (game.criticScore) tile(t('detail.critics'), game.criticScore + '/100');
+    else if (game.communityScore) tile(t('detail.community'), game.communityScore + '/100');
+    if (game.releaseDate || game.releaseYear) tile(t('detail.released'), String(game.releaseDate || game.releaseYear));
+
+    var people = [];
+    if (game.developers && game.developers.length) people.push('<b>' + esc(t('detail.developer')) + '</b> ' + esc(game.developers.join(', ')));
+    if (game.publishers && game.publishers.length) people.push('<b>' + esc(t('detail.publisher')) + '</b> ' + esc(game.publishers.join(', ')));
+    var description = partial ? t('detail.loading') : game.description || t('detail.noDescription');
 
     this.el.innerHTML =
       '<div class="detail-bg' +
@@ -205,11 +219,10 @@
       (background ? ' style="background-image:url(&quot;' + esc(background) + '&quot;)"' : '') +
       '></div>' +
       '<div class="detail-shade"></div>' +
-      '<div class="detail-body">' +
-      '<div class="detail-cover">' +
-      (cover ? '<img src="' + esc(cover) + '" alt="">' : '<div class="poster-fallback">' + esc(game.name) + '</div>') +
-      '</div>' +
-      '<div class="detail-main scroll-y" data-scroll-pad="40"><div class="scroll-inner">' +
+      ui.topbarHtml('') +
+      '<div class="detail-scroll scroll-y" data-scroll-pad="40"><div class="scroll-inner">' +
+      // first screen: who/what, a short synopsis and the buttons, over the artwork
+      '<section class="detail-hero">' +
       '<div class="hero-kicker">' +
       esc(t(game.installed ? 'game.installed' : 'game.notInstalled')) +
       (game.favorite ? ' · ' + esc(t('game.favorite')) : '') +
@@ -217,22 +230,29 @@
       titleHtml(app, game, 'detail-title', 900) +
       '<div class="hero-meta">' +
       metaParts(game)
-        .slice(0, 3)
+        .slice(0, 4)
         .map(function (part) {
           return '<span>' + esc(part) + '</span>';
         })
         .join('') +
       '</div>' +
+      '<p class="detail-synopsis">' +
+      esc(description) +
+      '</p>' +
       '<div class="actions">' +
       actions +
       '</div>' +
-      '<div class="stats">' +
-      stats
-        .map(function (s) {
-          return '<div><small>' + esc(s[0]) + '</small><b>' + esc(s[1]) + '</b></div>';
-        })
-        .join('') +
+      '</section>' +
+      // below: numbers, about, and what other extensions know
+      '<div class="detail-lower">' +
+      '<div class="tiles focusable" data-act="noop" data-index="tiles">' +
+      tiles.join('') +
       '</div>' +
+      '<section class="detail-section about focusable" data-act="noop" data-index="about">' +
+      (cover ? '<div class="about-cover"><img src="' + esc(cover) + '" alt=""></div>' : '') +
+      '<div class="about-text"><h3>' +
+      esc(t('detail.about')) +
+      '</h3>' +
       (game.genres && game.genres.length
         ? '<div class="tags">' +
           game.genres
@@ -242,12 +262,14 @@
             .join('') +
           '</div>'
         : '') +
-      '<div class="description focusable" data-act="noop">' +
-      (partial ? '<span class="muted">' + esc(t('detail.loading')) + '</span>' : esc(game.description || t('detail.noDescription'))) +
-      '</div>' +
+      '<p class="about-description">' +
+      esc(description) +
+      '</p>' +
       (people.length ? '<div class="people">' + people.join('<span class="sep"></span>') + '</div>' : '') +
+      '</div></section>' +
       this.extraSectionsHtml(game) +
-      '</div></div></div>';
+      '</div>' +
+      '</div></div>';
     this.applyTint(background);
   };
 
@@ -361,7 +383,7 @@
     return html;
   };
 
-  DetailScreen.prototype.actions = {
+  DetailScreen.prototype.actions = ui.withTopbarActions({
     play: function () {
       this.app.play(this.game, this.app.settings.mode);
     },
@@ -397,22 +419,7 @@
       Screens.pop();
     },
     noop: function () {}
-  };
-
-  /** Up/Down scroll the description while it has focus, then move on at its ends. */
-  DetailScreen.prototype.onKey = function (keyCode) {
-    var node = Nav.current;
-    if (!node || !node.classList.contains('description')) return false;
-    if (keyCode === PW.Keys.DOWN && node.scrollTop + node.clientHeight < node.scrollHeight - 2) {
-      node.scrollTop += 120;
-      return true;
-    }
-    if (keyCode === PW.Keys.UP && node.scrollTop > 0) {
-      node.scrollTop -= 120;
-      return true;
-    }
-    return false;
-  };
+  });
 
   DetailScreen.prototype.refresh = function () {
     var fresh = this.app.gameById(this.game.id);
