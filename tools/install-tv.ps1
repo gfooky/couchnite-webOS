@@ -16,7 +16,8 @@ $ssh = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'LogLevel=ERROR'
 
 Push-Location $root
 try {
-    & npx ares-package tv -o dist | Out-Null
+    # the app plus its background service (tv-service: return after a game, Wake-on-LAN)
+    & npx ares-package tv tv-service -o dist | Out-Null
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $ipk)) { throw 'Packaging failed.' }
 }
 finally {

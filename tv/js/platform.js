@@ -34,6 +34,13 @@
     });
   }
 
+  var APP_ID = 'com.playnitewebos.app';
+
+  /** The app's own background service (tv-service/): return after a game, Wake-on-LAN. */
+  function service(method, params) {
+    return luna('luna://' + APP_ID + '.service', method, params);
+  }
+
   function launchApp(appId, params) {
     return luna('luna://com.webos.applicationManager', 'launch', { id: appId, params: params || {} });
   }
@@ -143,7 +150,9 @@
 
   PW.Platform = {
     isWebOS: isWebOS,
+    APP_ID: APP_ID,
     luna: luna,
+    service: service,
     launchApp: launchApp,
     getLocalIp: getLocalIp,
     getInputs: getInputs,

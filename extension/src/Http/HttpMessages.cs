@@ -15,6 +15,7 @@ namespace PlayniteWebOS.Http
         public Dictionary<string, string> Headers { get; set; }
         public string Body { get; set; }
         public string RemoteAddress { get; set; }
+        public string LocalAddress { get; set; }
 
         /// <summary>Raw connection, used by handlers that keep it open (Server-Sent Events).</summary>
         public TcpClient Client { get; set; }

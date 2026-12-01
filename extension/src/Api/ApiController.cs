@@ -86,7 +86,7 @@ namespace PlayniteWebOS.Api
             if (segments.Length == 2 && segments[1] == "info")
             {
                 RequireMethod(request, "GET");
-                return Info(Authenticate(request));
+                return Info(Authenticate(request), request);
             }
 
             if (segments.Length == 3 && segments[1] == "pair")
@@ -156,7 +156,7 @@ namespace PlayniteWebOS.Api
             }
         }
 
-        private HttpResponse Info(PairedDevice device)
+        private HttpResponse Info(PairedDevice device, HttpRequest request)
         {
             return HttpResponse.Json(new
             {
@@ -168,6 +168,8 @@ namespace PlayniteWebOS.Api
                 playniteMode = api.ApplicationInfo.Mode.ToString(),
                 playniteLanguage = api.ApplicationSettings.Language,
                 authenticated = device != null,
+                // Only paired TVs learn the network card, for Wake-on-LAN.
+                wake = device != null ? NetworkInfo.WakeTargets(request.LocalAddress) : null,
                 features = new { launch = true, install = true, events = true, imageResize = true, logos = true, trailers = true, sourceIcons = true }
             });
         }

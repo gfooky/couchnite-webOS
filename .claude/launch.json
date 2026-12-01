@@ -4,8 +4,21 @@
     {
       "name": "mock",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["tools/mock-server.mjs"],
+      "runtimeArgs": [
+        "tools/mock-server.mjs"
+      ],
       "port": 7380
+    },
+    {
+      "name": "mock-alt",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/mock-server.mjs"
+      ],
+      "env": {
+        "PORT": "7383"
+      },
+      "port": 7383
     }
   ]
 }

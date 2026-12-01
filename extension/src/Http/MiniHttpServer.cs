@@ -89,6 +89,7 @@ namespace PlayniteWebOS.Http
                 request.Client = client;
                 request.Stream = stream;
                 request.RemoteAddress = (client.Client.RemoteEndPoint as IPEndPoint)?.Address.ToString();
+                request.LocalAddress = (client.Client.LocalEndPoint as IPEndPoint)?.Address.ToString();
 
                 HttpResponse response;
                 if (request.Method == "OPTIONS")

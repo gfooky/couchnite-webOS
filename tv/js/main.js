@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.4.0';
+  PW.VERSION = '0.5.0';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -17,6 +17,8 @@
     performance: false, // no animations and no trailer previews, for slower TVs
     language: 'auto', // auto (TV language) | en | pt
     waitForGame: 45, // seconds to wait for the game to open before switching inputs (0 = no wait)
+    returnOnExit: true, // the TV comes back to CouchNite when the game closes (background service)
+    wakeOnLan: true, // wake the PC with a magic packet when it doesn't answer
     clock: '24h', // 24h | 12h | off
     screensaver: 5, // minutes idle before the artwork slideshow (0 = off)
     screensaverSource: 'all', // all | favorites | installed | recent
@@ -31,6 +33,8 @@
     parental: null, // {on, pinHash, blocked: ['rating:PEGI 18', 'tag:...']}
     homeRows: null // [{key, on}] in display order; null = defaults
   };
+
+  var WAKE_WAIT_S = 120; // Windows boot + Playnite start
 
   var App = {
     server: null,
@@ -140,7 +144,8 @@
       // A quick hello first: if the PC moved to another address we know in 3 s, not 30.
       return this.api
         .info(3000)
-        .then(function () {
+        .then(function (info) {
+          self.rememberWake(info);
           return self.loadLibrary();
         })
         .then(function () {
@@ -161,7 +166,11 @@
             self.rediscovered = true;
             return self.rediscover().then(function (found) {
               if (found) return self.openHome();
-              self.showConnectError(error);
+              // Not on the network at all: maybe off or asleep. Wake it and wait for Playnite.
+              return self.wakeAndWait().then(function (up) {
+                if (up) return self.openHome();
+                self.showConnectError(error);
+              });
             });
           }
           self.showConnectError(error);
@@ -213,11 +222,105 @@
         .then(function (url) {
           self.hideOverlay();
           if (!url) return false;
-          self.useServer({ url: url, name: name, token: self.server.token });
+          self.useServer(Object.assign({}, self.server, { url: url }));
           return true;
         });
     },
 
+    /* ------------------------------------------------------ Wake-on-LAN */
+
+    /** Keeps the PC's network cards (sent to paired TVs only) for waking it later. */
+    rememberWake: function (info) {
+      var wake = info && info.wake;
+      if (!wake || !wake.length || !this.server) return;
+      if (JSON.stringify(wake) === JSON.stringify(this.server.wake)) return;
+      this.server.wake = wake;
+      PW.store.set('server', this.server);
+    },
+
+    /** Sends magic packets to every card the PC reported. Resolves true if any went out. */
+    wakePc: function () {
+      var targets = (this.server && this.server.wake) || [];
+      return Promise.all(
+        targets.map(function (target) {
+          return PW.Platform.service('wake', { mac: target.mac, broadcast: target.broadcast, ip: target.ip }).then(
+            function () {
+              return true;
+            },
+            function (error) {
+              console.warn('wake failed', error);
+              return false;
+            }
+          );
+        })
+      ).then(function (sent) {
+        return sent.indexOf(true) >= 0;
+      });
+    },
+
+    /** Wakes the PC and waits (Back cancels) until Playnite answers. Resolves true when it does. */
+    wakeAndWait: function () {
+      var self = this;
+      var server = this.server;
+      if (!this.settings.wakeOnLan || !server || !server.wake || !server.wake.length || !PW.Platform.isWebOS) {
+        return Promise.resolve(false);
+      }
+      return this.wakePc().then(function (sent) {
+        if (!sent) return false;
+        return new Promise(function (resolve) {
+          var left = WAKE_WAIT_S;
+          var stopped = false;
+          var byName = PW.Api.normalizeBaseUrl(server.name);
+          self.showOverlay(t('wake.title'), server.name);
+          function hint() {
+            self.setOverlayHint(t('wake.hint', { s: left }));
+          }
+          function done(url) {
+            if (stopped) return;
+            stopped = true;
+            clearInterval(timer);
+            self.overlayKeys = null;
+            self.setOverlayHint('');
+            self.hideOverlay();
+            if (url && url !== server.url) self.useServer(Object.assign({}, server, { url: url }));
+            resolve(!!url);
+          }
+          hint();
+          var timer = setInterval(function () {
+            left--;
+            if (left <= 0) return done(null);
+            if (left % 30 === 0) self.wakePc(); // packets get lost; a few more don't hurt
+            hint();
+          }, 1000);
+          self.overlayKeys = function (key) {
+            if (key === Keys.BACK || key === Keys.ESC) done(null);
+          };
+          // Windows boots, then Playnite starts: ask at the saved address and by the PC's name
+          // (it may come back with another IP).
+          function answers(url) {
+            return new PW.Api(url)
+              .info(2500)
+              .then(function (info) {
+                return info && info.app === 'playnite-webos' && info.name === server.name ? url : null;
+              })
+              .catch(function () {
+                return null;
+              });
+          }
+          (function probe() {
+            if (stopped) return;
+            answers(server.url)
+              .then(function (url) {
+                return url || answers(byName);
+              })
+              .then(function (url) {
+                if (url) done(url);
+                else setTimeout(probe, 2000);
+              });
+          })();
+        });
+      });
+    },
 
     loadLibrary: function () {
       var self = this;
@@ -269,6 +372,11 @@
         },
         gameStopped: function (data) {
           if (data && data.id) delete self.running[data.id];
+          // Without the background service, try from here (works if the TV kept the app alive).
+          if (self.returnGame && data && data.id === self.returnGame && document.hidden) {
+            self.returnGame = null;
+            PW.Platform.launchApp(PW.Platform.APP_ID).catch(function () {});
+          }
           self.updateNowPlaying();
           var time = data ? PW.formatPlaytime(data.elapsedSeconds) : null;
           self.toast(t('toast.stopped', { name: nameOf(data) }) + (time ? ' · ' + time : ''));
@@ -551,16 +659,45 @@
         this.hideOverlay(2500);
         return Promise.resolve();
       }
-      return PW.Platform.launchApp(appId).then(
-        function () {
-          self.hideOverlay(1500);
-        },
-        function (error) {
-          self.setOverlayText(mode === 'moonlight' ? t('play.moonlightFailed', { app: appId }) : t('play.hdmiFailed', { input: input.label }));
-          console.warn('launch failed', error);
-          self.hideOverlay(4500);
-        }
-      );
+      // Arm the return before switching: once the app is in the background it may be frozen.
+      var armed = game ? this.armReturn(game, appId) : Promise.resolve();
+      return armed
+        .then(function () {
+          return PW.Platform.launchApp(appId);
+        })
+        .then(
+          function () {
+            self.hideOverlay(1500);
+          },
+          function (error) {
+            self.disarmReturn();
+            self.setOverlayText(mode === 'moonlight' ? t('play.moonlightFailed', { app: appId }) : t('play.hdmiFailed', { input: input.label }));
+            console.warn('launch failed', error);
+            self.hideOverlay(4500);
+          }
+        );
+    },
+
+    /** Asks the background service to bring the app back when this game closes. */
+    armReturn: function (game, appId) {
+      var self = this;
+      this.returnGame = null;
+      if (!this.settings.returnOnExit) return Promise.resolve();
+      return PW.Platform.service('arm', {
+        baseUrl: this.server.url,
+        token: this.server.token,
+        gameId: game.id,
+        appId: PW.Platform.APP_ID,
+        expect: [appId]
+      }).catch(function (error) {
+        console.warn('return service unavailable', error);
+        self.returnGame = game.id;
+      });
+    },
+
+    disarmReturn: function () {
+      this.returnGame = null;
+      if (PW.Platform.isWebOS) PW.Platform.service('disarm', {}).catch(function () {});
     },
 
     handleError: function (error) {
@@ -720,6 +857,8 @@
         if (screen && screen.onHide) screen.onHide();
         return;
       }
+      // Back in the app (by itself or brought back): nothing left to watch.
+      App.disarmReturn();
       if (screen && screen.onResume) screen.onResume();
       if (hiddenAt && Date.now() - hiddenAt > 15000 && App.api && App.server && App.server.token) App.reloadLibrary(false);
     });

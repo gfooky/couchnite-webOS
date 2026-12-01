@@ -1,0 +1,10 @@
+{
+  "id": "com.playnitewebos.app.service",
+  "description": "CouchNite background service",
+  "services": [
+    {
+      "name": "com.playnitewebos.app.service",
+      "description": "Return to CouchNite when a game closes; wake the PC"
+    }
+  ]
+}

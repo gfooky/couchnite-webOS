@@ -30,7 +30,7 @@ No menu do Playnite: *Extensões → CouchNite → Desparear todas as TVs*.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/info` | `{app:"playnite-webos", apiVersion, version, name, playniteVersion, playniteMode, authenticated, features}`. Usado também para descoberta na rede. |
+| GET | `/api/info` | `{app:"playnite-webos", apiVersion, version, name, playniteVersion, playniteMode, authenticated, wake, features}`. Usado também para descoberta na rede. `wake` (só para TVs pareadas): placas de rede do PC para Wake-on-LAN, `[{mac, ip, broadcast, wifi}]`, a que a TV alcançou primeiro. |
 | POST | `/api/pair/request` | Inicia o pareamento. |
 | POST | `/api/pair/confirm` | Conclui o pareamento. |
 | GET | `/api/games` | `{total, items:[Resumo]}`. Filtros: `installed=1`, `favorite=1`, `hidden=1` (inclui ocultos), `q=texto`. Ordem: `sort=name` (padrão), `lastActivity`, `added`, `playtime`. Paginação: `offset`, `limit` (0 = tudo). |

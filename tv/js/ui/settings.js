@@ -109,6 +109,8 @@
       }
     },
     performance: { type: 'toggle' },
+    returnOnExit: { type: 'toggle' },
+    wakeOnLan: { type: 'toggle' },
     detailMusic: { type: 'toggle' },
     homeTrailers: { type: 'toggle' },
     previewSound: { type: 'toggle' },
@@ -215,6 +217,7 @@
           option('mode', 'settings.mode', 'settings.modeHint') +
           row('hdmi', t('settings.hdmi'), esc(s.pcInput ? s.pcInput.label : t('settings.hdmiAuto')), t('settings.hdmiHint'), '', true) +
           option('waitForGame', 'settings.wait', 'settings.waitHint') +
+          option('returnOnExit', 'settings.returnOnExit', 'settings.returnOnExitHint') +
           '<div class="setting input-row"><span class="setting-label">' +
           esc(t('settings.moonlight')) +
           '<small>' +
@@ -257,8 +260,12 @@
       case 'pc':
         html =
           row('unpair', t('settings.pc'), esc(app.server ? app.server.name : '—'), t('settings.pcHint'), '', true) +
+          option('wakeOnLan', 'settings.wakeOnLan', 'settings.wakeOnLanHint') +
           '<p class="muted settings-note">' +
           esc(app.server ? app.server.url : '') +
+          (app.server && app.server.wake && app.server.wake.length
+            ? '<br>' + esc(t(app.server.wake[0].wifi ? 'settings.wakeWifi' : 'settings.wakeMac', { mac: app.server.wake[0].mac }))
+            : '') +
           '</p>';
         break;
     }

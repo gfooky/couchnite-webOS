@@ -119,6 +119,13 @@ A lupa na barra superior abre a busca: digite com o controle (o teclado da TV ap
 
 Categorias à esquerda (Jogar, Aparência, Tela inicial, Biblioteca, Controle parental, PC) e opções à direita. Opções com vários valores (cor, idioma, tamanho dos cartões…) abrem uma lista com o valor atual marcado e só mudam quando você escolhe outro; Voltar cancela. O **controle parental** usa um PIN de 4 dígitos para proteger a lista de classificações etárias e tags cujos jogos ficam escondidos no app.
 
+## Voltar ao app e ligar o PC
+
+O pacote da TV traz um pequeno serviço em segundo plano ([tv-service/](tv-service/)), porque o app web fica congelado enquanto a TV mostra a entrada HDMI.
+
+- **Voltar quando o jogo fechar** (*Ajustes → Jogar*): ao trocar para o PC, o app pede ao serviço que acompanhe aquele jogo. Quando o Playnite avisa que ele fechou, a TV volta para o CouchNite, mas só se ainda estiver na entrada do PC ou no Moonlight (se você foi ver outra coisa, nada acontece).
+- **Ligar o PC** (*Ajustes → PC*): se o PC não responde nem pelo nome, o serviço manda o "pacote mágico" do Wake-on-LAN para a placa de rede que a extensão informou e o app espera até 2 minutos o Playnite responder (Voltar cancela). Para funcionar: Wake-on-LAN ligado na BIOS e nas propriedades da placa de rede no Windows ("Wake on Magic Packet"), o Playnite abrindo com o Windows e, de preferência, cabo de rede. Poucos PCs acordam pelo Wi-Fi.
+
 ## Idioma
 
 O app segue o idioma da TV (inglês ou português). Dá para escolher outro em *Settings → Language*. As janelas da extensão no PC seguem o idioma do Playnite.
@@ -126,10 +133,8 @@ Para traduzir para outro idioma: copie o bloco `en` em [tv/js/i18n.js](tv/js/i18
 
 ## Situação
 
-Versão 0.4: em uso numa TV LG com Homebrew Channel. Ainda falta:
+Versão 0.5: em uso numa TV LG com Homebrew Channel. Ainda falta:
 
-- [ ] Voltar a TV para o app quando o jogo fechar (o PC precisa controlar a TV pela rede da LG).
-- [ ] Ligar o PC pela TV (Wake-on-LAN).
 - [ ] Abrir o Moonlight já conectado no PC/jogo certo.
 - [ ] Filtros por plataforma/gênero na Biblioteca.
 - [ ] Testar em TVs reais de várias versões do webOS.
