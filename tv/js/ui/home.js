@@ -146,6 +146,10 @@
     return rows;
   };
 
+  // The hero (background, title, trailer) only follows the focus once it rests on a game,
+  // so scrolling fast through a row never loads artwork for games you pass by.
+  var HERO_SETTLE_MS = 450;
+  var NEIGHBOUR_PRELOAD_MS = 800;
   var ROW_CHUNK = 12; // cards built per row at a time; more are added as the focus moves right
   var preloadedBackgrounds = {};
 
@@ -236,7 +240,7 @@
           new Image().src = url;
         }
       });
-    }, 400);
+    }, NEIGHBOUR_PRELOAD_MS);
   };
 
   /** Re-render after a library change and keep the focus on the same game when possible. */
@@ -289,7 +293,7 @@
     clearTimeout(this.heroTimer);
     this.heroTimer = setTimeout(function () {
       self.setHero(self.app.gameById(id));
-    }, 180);
+    }, HERO_SETTLE_MS);
   };
 
   HomeScreen.prototype.setHero = function (game) {
