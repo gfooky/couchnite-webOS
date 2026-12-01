@@ -169,6 +169,11 @@
       section('settings.section.library') +
       option('librarySort', 'settings.librarySort') +
       option('showHidden', 'settings.showHidden', 'settings.showHiddenHint') +
+      section('settings.section.parental') +
+      row('parentalToggle', t('parental.title'), onOff(PW.Parental.settings(app).on), t('parental.toggleHint')) +
+      (PW.Parental.settings(app).on
+        ? row('parentalList', t('parental.list'), t('parental.blockedCount', { n: PW.Parental.settings(app).blocked.length }), t('parental.listHint'))
+        : '') +
       section('settings.section.pc') +
       row('unpair', t('settings.pc'), app.server ? app.server.name : '—', t('settings.pcHint')) +
       '</div></div>' +
@@ -185,6 +190,13 @@
   SettingsScreen.prototype.actions = {
     option: function (node) {
       var key = node.getAttribute('data-key');
+      var self = this;
+      if (key === 'showHidden' && !PW.Parental.unlocked && PW.Parental.settings(this.app).on) {
+        PW.Parental.unlock(this.app, function () {
+          self.actions.option.call(self, self.el.querySelector('[data-key="showHidden"]'));
+        });
+        return;
+      }
       var def = OPTIONS[key];
       var app = this.app;
       var values = def.values;
@@ -214,6 +226,18 @@
           },
           function () {}
         );
+    },
+    parentalToggle: function () {
+      var self = this;
+      PW.Parental.toggle(this.app, function () {
+        self.save('[data-act="parentalToggle"]');
+      });
+    },
+    parentalList: function () {
+      var app = this.app;
+      PW.Parental.unlock(app, function () {
+        Screens.push(new PW.ParentalScreen(app));
+      });
     },
     homeRows: function () {
       Screens.push(new HomeRowsScreen(this.app));
@@ -257,6 +281,10 @@
     var selector = last && last.getAttribute('data-key') ? '[data-key="' + last.getAttribute('data-key') + '"]' : last && last.getAttribute('data-act') ? '[data-act="' + last.getAttribute('data-act') + '"]' : null;
     this.render();
     this.lastFocus = selector ? this.el.querySelector(selector) : null;
+  };
+
+  SettingsScreen.prototype.destroy = function () {
+    PW.Parental.unlocked = false;
   };
 
   SettingsScreen.prototype.onHide = function () {

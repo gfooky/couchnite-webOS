@@ -1814,3 +1814,18 @@ body {
   font-size: 26px;
   color: var(--muted);
 }
+
+/* ------------------------------------------------------------ parental control */
+
+.pin-card .field.code {
+  font-size: 64px;
+  letter-spacing: 0.5em;
+  text-align: center;
+  width: 420px;
+  min-width: 0;
+  height: 120px;
+}
+
+.parental .setting.blocked .setting-value {
+  color: var(--danger);
+}

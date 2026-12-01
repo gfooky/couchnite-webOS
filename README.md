@@ -62,6 +62,20 @@ No Playnite, *Menu → Extensões → Playnite webOS* mostra o endereço do serv
 
 O Developer Mode expira a cada ~50 horas se não for renovado pelo app da LG.
 
+**TV com Homebrew Channel** (root): ligue *SSH Server* no Homebrew Channel e, uma vez, autorize sua chave SSH (pede a senha SSH da TV):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/authorize-tv-key.ps1 -Tv IP_DA_TV
+```
+
+Depois, para instalar ou atualizar (empacota, copia, instala e abre):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/install-tv.ps1 -Tv IP_DA_TV
+```
+
+Se o PC mudar de IP, o app o reencontra pelo nome sem parear de novo. Para não depender disso, reserve um IP fixo para o PC e a TV no roteador.
+
 ## Modos de jogar
 
 Em **Ajustes** no app:
@@ -71,6 +85,8 @@ Em **Ajustes** no app:
 | Trocar para HDMI *n* | Abre o jogo no PC e muda a TV para a entrada HDMI do PC (`com.webos.app.hdmiN`). |
 | Moonlight | Abre o jogo no PC e abre o app Moonlight da TV (ID configurável; padrão `com.limelight.webos`). O PC precisa estar com Sunshine ou Apollo. |
 | Só abrir no PC | Só abre o jogo. |
+
+A entrada HDMI do PC é detectada pela TV (uma entrada chamada "PC", ou a única conectada) ou perguntada na primeira vez. Antes de trocar, o app espera o Playnite avisar que o jogo abriu, com um tempo limite (padrão 45 s): se o launcher ficar esperando uma confirmação (ex.: atualização), a TV troca mesmo assim para você confirmar no PC.
 
 ## Trailers e logos
 
@@ -83,6 +99,20 @@ Se a extensão **Extra Metadata Loader** estiver instalada no Playnite e já tiv
 
 A tela inicial tem uma fileira por biblioteca do Playnite (Steam, Epic, GOG…; jogos sem biblioteca aparecem como "Local"). Cada uma aparece com um ícone monocromático da loja, do [Simple Icons](https://simpleicons.org) (CC0; ver [tv/img/sources/CREDITS.md](tv/img/sources/CREDITS.md)). Na Biblioteca, uma segunda linha de filtros escolhe a biblioteca e combina com Todos/Instalados/Favoritos.
 
+## Página do jogo e outras extensões
+
+Quando as extensões estão instaladas no Playnite, a página do jogo mostra também (só leitura, nada é alterado nelas):
+
+- **HowLongToBeat**: tempo para zerar (história, história + extras, 100%).
+- **PlayniteAchievements**: conquistas desbloqueadas, as mais recentes com ícone e raridade.
+- **GameActivity**: sessões recentes.
+- **UniPlaySong**: a música do jogo toca na página dele (pode ser desligado).
+- **Screenshots** de jogos da Steam (a extensão consulta a loja da Steam só com o número do jogo, e guarda por uma semana).
+
+## Ajustes
+
+Em seções: jogar (modo, entrada HDMI, espera pelo jogo, Moonlight), aparência (cor de destaque, tamanho e estilo dos cartões, idioma, relógio, protetor de tela, modo desempenho, música), tela inicial (quais fileiras e em que ordem, prévias de trailer), biblioteca (ordem, jogos ocultos) e **controle parental**: um PIN de 4 dígitos protege a lista de classificações etárias e tags cujos jogos ficam escondidos no app.
+
 ## Idioma
 
 O app segue o idioma da TV (inglês ou português). Dá para escolher outro em *Settings → Language*. As janelas da extensão no PC seguem o idioma do Playnite.
@@ -90,7 +120,7 @@ Para traduzir para outro idioma: copie o bloco `en` em [tv/js/i18n.js](tv/js/i18
 
 ## Situação
 
-Versão 0.2: protótipo funcional. Ainda falta:
+Versão 0.3: em uso numa TV LG com Homebrew Channel. Ainda falta:
 
 - [ ] Voltar a TV para o app quando o jogo fechar (o PC precisa controlar a TV pela rede da LG).
 - [ ] Ligar o PC pela TV (Wake-on-LAN).

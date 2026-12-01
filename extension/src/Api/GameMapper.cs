@@ -26,6 +26,8 @@ namespace PlayniteWebOS.Api
                 { "microtrailer", extras.Version(game.Id, ExtraMetadata.Microtrailer) },
                 { "platforms", Names(game.Platforms) },
                 { "genres", Names(game.Genres) },
+                { "ageRatings", Names(game.AgeRatings) }, // parental control on the TV
+                { "tags", Names(game.Tags) },
                 { "source", game.Source?.Name },
                 { "installed", game.IsInstalled },
                 { "favorite", game.Favorite },
@@ -46,7 +48,6 @@ namespace PlayniteWebOS.Api
             result["developers"] = Names(game.Developers);
             result["publishers"] = Names(game.Publishers);
             result["features"] = Names(game.Features);
-            result["tags"] = Names(game.Tags);
             result["categories"] = Names(game.Categories);
             result["series"] = Names(game.Series);
             result["releaseDate"] = FormatReleaseDate(game.ReleaseDate);

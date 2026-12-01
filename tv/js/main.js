@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.2.0';
+  PW.VERSION = '0.3.0';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -27,6 +27,7 @@
     librarySort: 'name', // name | lastActivity | added | playtime
     showHidden: false,
     detailMusic: true, // UniPlaySong music on the game page
+    parental: null, // {on, pinHash, blocked: ['rating:PEGI 18', 'tag:...']}
     homeRows: null // [{key, on}] in display order; null = defaults
   };
 
@@ -220,7 +221,11 @@
     loadLibrary: function () {
       var self = this;
       return this.api.games(this.settings.showHidden).then(function (result) {
-        self.games = result.items || [];
+        // allGames keeps everything (the parental list is built from it); games is what shows
+        self.allGames = result.items || [];
+        self.games = self.allGames.filter(function (game) {
+          return !PW.Parental.blocks(self, game);
+        });
         self.index = {};
         self.games.forEach(function (game) {
           self.index[game.id] = game;
