@@ -11,6 +11,8 @@ namespace PlayniteWebOS.Api
     /// <summary>Turns Playnite games into the JSON shapes the TV reads (camelCase, see docs/API.md).</summary>
     public static class GameMapper
     {
+        private static readonly Guid SteamPluginId = Guid.Parse("cb91dfc9-b977-43bf-8e70-55f46e410fab");
+
         public static Dictionary<string, object> Summary(Game game, ExtraMetadata extras)
         {
             return new Dictionary<string, object>
@@ -31,6 +33,8 @@ namespace PlayniteWebOS.Api
                 { "series", Names(game.Series) }, // related games on the TV
                 { "developers", Names(game.Developers) },
                 { "source", game.Source?.Name },
+                // a Steam game: its Steam trailer can play on the TV (relayed by the PC)
+                { "steam", game.PluginId == SteamPluginId && long.TryParse(game.GameId, out _) },
                 { "installed", game.IsInstalled },
                 { "favorite", game.Favorite },
                 { "hidden", game.Hidden },

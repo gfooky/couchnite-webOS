@@ -362,12 +362,15 @@
     clearTimeout(this.trailerTimer);
     var settings = this.app.settings;
     if (!settings.homeTrailers || settings.performance) return;
-    var url = this.app.api.trailerUrl(game, true);
-    if (!url) return;
+    if (!game.trailer && !game.microtrailer && !game.steam) return;
+    // ask now (a Steam trailer needs a round trip), start once the focus has rested
+    var source = this.app.trailerSource(game, true);
     this.trailerTimer = setTimeout(function () {
-      if (self.heroGameId !== game.id || Screens.current() !== self) return;
-      PW.Trailer.attach(self, !settings.previewSound);
-      PW.Trailer.load(game.id, url, !settings.previewSound);
+      source.then(function (url) {
+        if (!url || self.heroGameId !== game.id || Screens.current() !== self) return;
+        PW.Trailer.attach(self, !settings.previewSound);
+        PW.Trailer.load(game.id, url, !settings.previewSound);
+      });
     }, (Number(settings.previewDelay) || 2.5) * 1000);
   };
 

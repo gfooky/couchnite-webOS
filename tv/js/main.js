@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.2';
+  PW.VERSION = '0.6.3';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -529,6 +529,31 @@
           else if (key === Keys.BACK || key === Keys.ESC) done(false);
         };
       });
+    },
+
+    steamTrailers: {}, // game id -> relayed Steam trailer URL, or null (none)
+
+    /**
+     * Where a game's trailer plays from: the one downloaded on the PC, else (Steam games) the
+     * Steam one relayed by the PC. Resolves null when there is none.
+     */
+    trailerSource: function (game, preferShort) {
+      var local = this.api.trailerUrl(game, preferShort);
+      if (local) return Promise.resolve(local);
+      if (!game || !game.steam) return Promise.resolve(null);
+      var cache = this.steamTrailers;
+      if (game.id in cache) return Promise.resolve(cache[game.id]);
+      var api = this.api;
+      return api.request('GET', '/api/games/' + encodeURIComponent(game.id) + '/steam-trailer').then(
+        function (result) {
+          cache[game.id] = api.baseUrl + result.url;
+          return cache[game.id];
+        },
+        function (error) {
+          if (error && error.status === 404) cache[game.id] = null; // only "none" is remembered
+          return null;
+        }
+      );
     },
 
     /** Now, by the PC's clock (the TV's may be wrong). */
