@@ -250,7 +250,10 @@
           option('previewDelay', 'settings.previewDelay');
         break;
       case 'library':
-        html = option('librarySort', 'settings.librarySort') + option('showHidden', 'settings.showHidden', 'settings.showHiddenHint');
+        html =
+          row('syncLibrary', t('settings.syncLibrary'), '', t('settings.syncLibraryHint'), '', true) +
+          option('librarySort', 'settings.librarySort') +
+          option('showHidden', 'settings.showHidden', 'settings.showHiddenHint');
         break;
       case 'parental':
         html =
@@ -284,6 +287,9 @@
   /* ------------------------------------------------------------------ actions */
 
   SettingsScreen.prototype.actions = {
+    syncLibrary: function () {
+      this.app.reloadLibrary(true);
+    },
     category: function (node) {
       // OK on a category: go into its options
       this.showCategory(node.getAttribute('data-cat'));

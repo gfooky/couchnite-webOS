@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.0';
+  PW.VERSION = '0.6.1';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -544,7 +544,12 @@
     },
 
     openLibrary: function (filter, source) {
-      if (Screens.current() instanceof PW.LibraryScreen) return;
+      var current = Screens.current();
+      // Library and Favorites are the same screen: switch its filter instead of stacking another
+      if (current instanceof PW.LibraryScreen) {
+        current.setFilter(filter || 'all', source);
+        return;
+      }
       Screens.push(new PW.LibraryScreen(this, filter, source));
     },
 

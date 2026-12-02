@@ -227,6 +227,13 @@ namespace PlayniteWebOS.Api
                     case "screenshots":
                         RequireMethod(request, "GET");
                         return HttpResponse.Json(new { items = pluginData.Screenshots(game) });
+                    case "screenshot":
+                        // GET ?i=N&w=width: one screenshot, downloaded once and resized here
+                        RequireMethod(request, "GET");
+                        int.TryParse(request.Q("i"), out var shotIndex);
+                        int.TryParse(request.Q("w"), out width);
+                        var shot = pluginData.ScreenshotFile(game, shotIndex);
+                        return shot == null ? HttpResponse.Error(404, "no_image", "No such screenshot.") : images.ServeFile(shot, width, false);
                     case "music":
                         RequireMethod(request, "GET");
                         var music = pluginData.MusicFile(game.Id);

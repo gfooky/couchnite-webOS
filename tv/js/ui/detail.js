@@ -238,58 +238,15 @@
     for (var i = 0; i < icons.length; i++) ui.loadImage(icons[i]);
   };
 
-  /**
-   * The only description on the page. Closed: three lines and "More". Open (OK): the whole text,
-   * one focusable paragraph at a time (so long texts scroll), then cover, genres and credits.
-   */
+  /** Three lines of description and "More": OK opens all of it (with cover and credits) on top. */
   DetailScreen.prototype.descriptionHtml = function (game, partial) {
-    var app = this.app;
     if (partial) return '<p class="detail-synopsis"><span class="synopsis-text">' + esc(t('detail.loading')) + '</span></p>';
-    var description = game.description || '';
-    if (!this.descOpen) {
-      return (
-        '<button class="detail-synopsis focusable" data-act="description" data-index="synopsis"><span class="synopsis-text">' +
-        esc(description || t('detail.noDescription')) +
-        '</span><span class="synopsis-more">' +
-        esc(t('detail.readMore')) +
-        '</span></button>'
-      );
-    }
-    var paragraphs = description
-      .split(/\n+/)
-      .map(function (p) {
-        return p.trim();
-      })
-      .filter(function (p) {
-        return p;
-      });
-    var cover = app.api.imageUrl(game, 'cover', 520);
-    var people = [];
-    if (game.developers && game.developers.length) people.push('<div><b>' + esc(t('detail.developer')) + '</b> ' + esc(game.developers.join(', ')) + '</div>');
-    if (game.publishers && game.publishers.length) people.push('<div><b>' + esc(t('detail.publisher')) + '</b> ' + esc(game.publishers.join(', ')) + '</div>');
     return (
-      '<section class="desc-open">' +
-      paragraphs
-        .map(function (p, i) {
-          return '<p class="desc-para focusable" data-act="description" data-index="p' + i + '">' + esc(p) + '</p>';
-        })
-        .join('') +
-      '<div class="desc-about focusable" data-act="description" data-index="about">' +
-      (cover ? '<div class="about-cover"><img src="' + esc(cover) + '" alt=""></div>' : '') +
-      '<div class="about-text">' +
-      (game.genres && game.genres.length
-        ? '<div class="tags">' +
-          game.genres
-            .map(function (g) {
-              return '<span>' + esc(g) + '</span>';
-            })
-            .join('') +
-          '</div>'
-        : '') +
-      (people.length ? '<div class="people people-list">' + people.join('') + '</div>' : '') +
-      '<span class="synopsis-more">' +
-      esc(t('detail.readLess')) +
-      '</span></div></div></section>'
+      '<button class="detail-synopsis focusable" data-act="description" data-index="synopsis"><span class="synopsis-text">' +
+      esc(game.description || t('detail.noDescription')) +
+      '</span><span class="synopsis-more">' +
+      esc(t('detail.readMore')) +
+      '</span></button>'
     );
   };
 
@@ -325,7 +282,7 @@
       t('detail.playtime'),
       esc(played) + (target ? '<span class="tile-of"> / ' + esc(PW.formatPlaytime(target)) + '</span>' : ''),
       target ? Math.min(100, Math.round(((game.playtime || 0) / target) * 100)) : undefined,
-      !!target
+      true
     );
     if (game.lastActivity) {
       html += tile('sessions', t('detail.lastPlayed'), esc(PW.formatRelative(game.lastActivity)), undefined, !!(activity && activity.recent && activity.recent.length));
@@ -384,7 +341,8 @@
             return item(i + 1, t(x[0]), PW.formatPlaytime(x[1]), Math.min(100, Math.round((played / x[1]) * 100)));
           })
           .join('') +
-        '</div>';
+        '</div>' +
+        (h.main || h.extra || h.completionist ? '' : '<p class="muted panel-note">' + esc(t('detail.noHltb')) + '</p>');
     } else if (key === 'sessions') {
       var activity = extras.activity || {};
       title =
@@ -519,24 +477,14 @@
     );
   };
 
-  /** Back closes an open description or panel before leaving the page. */
+  /** Back closes an open panel before leaving the page. */
   DetailScreen.prototype.onBack = function () {
     var current = Nav.current;
-    if (this.descOpen && current && current.closest('.desc-open')) {
-      this.toggleDescription();
-      return true;
-    }
     if (this.panel && current && (current.closest('.detail-panel') || current.closest('.tiles'))) {
       this.togglePanel(this.panel);
       return true;
     }
     return false;
-  };
-
-  DetailScreen.prototype.toggleDescription = function () {
-    this.descOpen = !this.descOpen;
-    this.rerender();
-    Nav.focus(this.el.querySelector(this.descOpen ? '.desc-para, .desc-about' : '.detail-synopsis'));
   };
 
   DetailScreen.prototype.togglePanel = function (key) {
@@ -604,7 +552,7 @@
       );
     },
     description: function () {
-      this.toggleDescription();
+      Screens.push(new DescriptionScreen(this.app, this.game));
     },
     panel: function (node) {
       if (node.classList.contains('static')) return;
@@ -632,7 +580,7 @@
         });
     },
     screenshots: function () {
-      if (this.screenshots && this.screenshots.length) Screens.push(new ScreenshotScreen(this.screenshots, 0));
+      if (this.screenshots && this.screenshots.length) Screens.push(new ScreenshotScreen(this.app, this.game, this.screenshots.length, 0));
     },
     open: function (node) {
       this.app.openDetail(node.getAttribute('data-id'));
@@ -654,25 +602,127 @@
     this.rerender();
   };
 
+  /* ------------------------------------------------------------ description */
+
+  /** The whole description over the page, with cover, genres and credits. Up/Down scroll it. */
+  function DescriptionScreen(app, game) {
+    this.overlay = true;
+    this.offset = 0;
+    var cover = app.api.imageUrl(game, 'cover', 520);
+    var people = [];
+    if (game.developers && game.developers.length) people.push('<div><b>' + esc(t('detail.developer')) + '</b> ' + esc(game.developers.join(', ')) + '</div>');
+    if (game.publishers && game.publishers.length) people.push('<div><b>' + esc(t('detail.publisher')) + '</b> ' + esc(game.publishers.join(', ')) + '</div>');
+    var genres = (game.genres || [])
+      .map(function (g) {
+        return '<span>' + esc(g) + '</span>';
+      })
+      .join('');
+    this.el = el(
+      'div',
+      'screen dialog description-dialog',
+      '<div class="dialog-card description-card">' +
+        '<div class="description-side">' +
+        (cover ? '<div class="about-cover"><img src="' + esc(cover) + '" alt=""></div>' : '') +
+        (genres ? '<div class="tags">' + genres + '</div>' : '') +
+        (people.length ? '<div class="people people-list">' + people.join('') + '</div>' : '') +
+        '</div>' +
+        '<div class="description-main"><h2>' +
+        esc(game.name) +
+        '</h2><div class="description-view"><div class="description-text">' +
+        esc(game.description || t('detail.noDescription')) +
+        '</div></div><div class="description-hint muted">' +
+        esc(t('detail.descriptionHint')) +
+        '</div></div></div>'
+    );
+  }
+
+  DescriptionScreen.prototype.scroll = function (step) {
+    var view = this.el.querySelector('.description-view');
+    var text = this.el.querySelector('.description-text');
+    var max = Math.max(0, text.offsetHeight - view.clientHeight);
+    this.offset = Math.max(0, Math.min(max, this.offset + step));
+    text.style.transform = 'translateY(' + -this.offset + 'px)';
+  };
+
+  DescriptionScreen.prototype.onKey = function (keyCode) {
+    var Keys = PW.Keys;
+    if (keyCode === Keys.UP || keyCode === Keys.DOWN) {
+      this.scroll(keyCode === Keys.DOWN ? 180 : -180);
+      return true;
+    }
+    if (keyCode === Keys.ENTER) {
+      Screens.pop();
+      return true;
+    }
+    return keyCode === Keys.LEFT || keyCode === Keys.RIGHT;
+  };
+
   /* ------------------------------------------------------------ screenshots */
 
-  /** Fullscreen screenshot viewer: Left/Right change image, Back closes. */
-  function ScreenshotScreen(shots, index) {
-    this.shots = shots;
+  function shotUrl(app, game, index, width) {
+    return (
+      app.api.baseUrl +
+      '/api/games/' +
+      encodeURIComponent(game.id) +
+      '/screenshot?i=' +
+      index +
+      '&w=' +
+      width +
+      '&token=' +
+      encodeURIComponent(app.api.token || '')
+    );
+  }
+
+  /** Screenshots over the page: the picture, and every thumbnail in a row below. Left/Right. */
+  function ScreenshotScreen(app, game, count, index) {
+    this.overlay = true;
+    this.count = count;
     this.index = index || 0;
-    this.el = el('div', 'screen shot-viewer', '<img alt=""><div class="shot-count"></div>');
+    var thumbs = '';
+    for (var i = 0; i < count; i++) {
+      thumbs += '<div class="shot-thumb" data-index="' + i + '"><img alt="" src="' + esc(shotUrl(app, game, i, 320)) + '"></div>';
+    }
+    this.urls = [];
+    for (var j = 0; j < count; j++) this.urls.push(shotUrl(app, game, j, 1600));
+    this.el = el(
+      'div',
+      'screen shot-overlay',
+      '<div class="shot-stage"><img class="shot-main" alt=""><div class="shot-count"></div></div>' +
+        '<div class="shot-strip"><div class="shot-track">' +
+        thumbs +
+        '</div></div>'
+    );
     this.show();
   }
 
   ScreenshotScreen.prototype.show = function () {
-    this.el.querySelector('img').src = this.shots[this.index].full;
-    this.el.querySelector('.shot-count').textContent = this.index + 1 + ' / ' + this.shots.length;
+    var self = this;
+    var main = this.el.querySelector('.shot-main');
+    main.classList.add('loading');
+    main.onload = function () {
+      main.classList.remove('loading');
+    };
+    main.src = this.urls[this.index];
+    this.el.querySelector('.shot-count').textContent = this.index + 1 + ' / ' + this.count;
+    var thumbs = this.el.querySelectorAll('.shot-thumb');
+    for (var i = 0; i < thumbs.length; i++) thumbs[i].classList.toggle('current', i === this.index);
+    // keep the current thumbnail in view
+    var track = this.el.querySelector('.shot-track');
+    var strip = this.el.querySelector('.shot-strip');
+    var current = thumbs[this.index];
+    if (current && track) {
+      var x = Math.max(0, Math.min(track.scrollWidth - strip.clientWidth, current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2));
+      track.style.transform = 'translateX(' + -x + 'px)';
+    }
+    // the next picture, ready for Right
+    var next = new Image();
+    next.src = self.urls[(this.index + 1) % this.count];
   };
 
   ScreenshotScreen.prototype.onKey = function (keyCode) {
     var Keys = PW.Keys;
     if (keyCode === Keys.LEFT || keyCode === Keys.RIGHT) {
-      this.index = (this.index + (keyCode === Keys.RIGHT ? 1 : -1) + this.shots.length) % this.shots.length;
+      this.index = (this.index + (keyCode === Keys.RIGHT ? 1 : -1) + this.count) % this.count;
       this.show();
       return true;
     }

@@ -187,7 +187,7 @@ const server = http.createServer(async (req, res) => {
     const items = games.map(({ hue, ...g }) => g);
     return json(res, 200, { total: items.length, items });
   }
-  const m = p.match(/^\/api\/games\/([0-9a-f-]{36})(?:\/(cover|background|icon|launch|favorite|extras|achievements|screenshots))?$/);
+  const m = p.match(/^\/api\/games\/([0-9a-f-]{36})(?:\/(cover|background|icon|launch|favorite|extras|achievements|screenshots|screenshot))?$/);
   const game = m && games.find((g) => g.id === m[1]);
   if (!game) return json(res, 404, { error: 'game_not_found', message: 'Jogo não encontrado.' });
   if (!m[2]) {
@@ -221,7 +221,11 @@ const server = http.createServer(async (req, res) => {
   }
   if (m[2] === 'screenshots') {
     const shot = (k) => 'http://' + req.headers.host + '/api/games/' + game.id + '/background?token=' + token + '&k=' + k;
-    return json(res, 200, { items: [0, 1, 2].map((k) => ({ thumb: shot(k), full: shot(k) })) });
+    return json(res, 200, { items: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ index: k, url: shot(k) })) });
+  }
+  if (m[2] === 'screenshot') {
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+    return res.end(svg('background', { ...game, hue: (game.hue + 40 * Number(url.searchParams.get('i') || 0)) % 360 }));
   }
   if (m[2] === 'launch' && req.method === 'POST') {
     const action = game.installed ? 'start' : 'install';

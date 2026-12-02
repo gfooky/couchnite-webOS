@@ -369,15 +369,15 @@
     }
     return (
       '<header class="topbar">' +
-      // settings, sync and search first, on the left, then Home and Library
+      // settings and search first, on the left, then Home, Library and Favorites
       '<div class="topbar-start">' +
       iconButton('settings', 'home.settings', SETTINGS_ICON) +
-      iconButton('refresh', 'home.refresh', REFRESH_ICON) +
       iconButton('search', 'home.search', SEARCH_ICON) +
       '</div>' +
       '<nav class="topnav">' +
       tab('home', 'home.home') +
       tab('library', 'home.library') +
+      tab('favorites', 'library.favorites') +
       '</nav>' +
       '<div class="now-playing">' +
       PW.App.nowPlayingHtml() +
@@ -400,6 +400,9 @@
       },
       library: function () {
         this.app.openLibrary('all', 'all');
+      },
+      favorites: function () {
+        this.app.openLibrary('favorite', 'all');
       },
       search: function () {
         this.app.openSearch();

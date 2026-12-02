@@ -47,7 +47,7 @@
     this.el = el(
       'div',
       'screen library',
-      topbarHtml('library') +
+      topbarHtml(this.filter === 'favorite' ? 'favorites' : 'library') +
         '<div class="library-filters">' +
         '<div class="filter-line"><div class="chips status-chips"></div><div class="total muted"></div></div>' +
         '<div class="chips source-chips"></div>' +
@@ -64,9 +64,16 @@
     home: function () {
       while (Screens.stack.length > 1) Screens.pop();
     },
-    library: function () {
-      // Already here: jump to the first game.
-      this.focusIndex(0);
+    library: function (node) {
+      // Already on the whole library: jump to the first game.
+      if (this.filter !== 'favorite') return this.focusIndex(0);
+      this.setFilter('all');
+      Nav.focus(node);
+    },
+    favorites: function (node) {
+      if (this.filter === 'favorite') return this.focusIndex(0);
+      this.setFilter('favorite');
+      Nav.focus(node);
     },
     refresh: function () {
       this.app.reloadLibrary(true);
@@ -114,8 +121,21 @@
     );
   }
 
+  /** Changes the status filter (the Library and Favorites tabs use it too). */
+  LibraryScreen.prototype.setFilter = function (filter, source) {
+    this.filter = filter;
+    if (source) this.source = source;
+    this.render();
+  };
+
   LibraryScreen.prototype.render = function () {
     var app = this.app;
+    // the top bar tab follows the filter: Favorites while it shows only favorites
+    var tabs = this.el.querySelectorAll('.topnav .pill');
+    for (var k = 0; k < tabs.length; k++) {
+      var act = tabs[k].getAttribute('data-act');
+      tabs[k].classList.toggle('active', act === (this.filter === 'favorite' ? 'favorites' : 'library'));
+    }
     var games = this.app.games;
     var self = this;
     // The two filter rows combine: each row's counts already apply the other row's choice.

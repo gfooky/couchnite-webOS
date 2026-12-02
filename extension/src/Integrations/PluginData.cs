@@ -332,10 +332,44 @@ namespace PlayniteWebOS.Integrations
             public SteamData data { get; set; }
         }
 
-        /// <summary>Screenshot URLs (Steam CDN) for Steam games; cached on disk for a week.</summary>
+        /// <summary>
+        /// Steam screenshots of a Steam game: [{ index, url }] (url = Steam CDN). The TV loads them
+        /// through /screenshot?i= instead: its clock can be wrong, which breaks HTTPS there.
+        /// </summary>
         public List<object> Screenshots(Game game)
         {
-            var result = new List<object>();
+            return SteamShots(game).Select((url, i) => (object)new { index = i, url }).ToList();
+        }
+
+        /// <summary>Local copy of screenshot i (downloaded from Steam once), or null.</summary>
+        public string ScreenshotFile(Game game, int index)
+        {
+            var urls = SteamShots(game);
+            if (index < 0 || index >= urls.Count)
+            {
+                return null;
+            }
+
+            var dir = Path.Combine(cacheDir, "steam-shots");
+            var file = Path.Combine(dir, game.GameId + "-" + index + ".jpg");
+            if (!File.Exists(file))
+            {
+                Directory.CreateDirectory(dir);
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                using (var client = new WebClient())
+                {
+                    client.DownloadFile(urls[index], file + ".part");
+                }
+                if (File.Exists(file)) File.Delete(file);
+                File.Move(file + ".part", file);
+            }
+            return file;
+        }
+
+        /// <summary>Full-size screenshot URLs (Steam CDN) for Steam games; the list is cached for a week.</summary>
+        private List<string> SteamShots(Game game)
+        {
+            var result = new List<string>();
             if (!IsSteam(game))
             {
                 return result;
@@ -366,7 +400,7 @@ namespace PlayniteWebOS.Integrations
             {
                 foreach (var shot in app.data.screenshots.Take(12))
                 {
-                    result.Add(new { thumb = shot.path_thumbnail, full = shot.path_full });
+                    if (!string.IsNullOrEmpty(shot.path_full)) result.Add(shot.path_full);
                 }
             }
 
