@@ -115,6 +115,13 @@ namespace PlayniteWebOS.Api
                 return NotFound();
             }
 
+            // Steam trailer files, relayed for the TV. The token is in the path: the playlists
+            // point at each other with relative links, which would drop a ?token=.
+            if (segments.Length >= 5 && segments[1] == "steam-video")
+            {
+                return SteamVideo(request, segments);
+            }
+
             // --- everything below needs a token ---
             var client = Authenticate(request);
             if (client == null)
@@ -173,6 +180,8 @@ namespace PlayniteWebOS.Api
                 playniteMode = api.ApplicationInfo.Mode.ToString(),
                 playniteLanguage = api.ApplicationSettings.Language,
                 authenticated = device != null,
+                now = DateTime.UtcNow, // the TV's own clock may be wrong
+
                 // Only paired TVs learn the network card, for Wake-on-LAN.
                 wake = device != null ? NetworkInfo.WakeTargets(request.LocalAddress) : null,
                 features = new { launch = true, install = true, events = true, imageResize = true, logos = true, trailers = true, sourceIcons = true }
@@ -227,6 +236,17 @@ namespace PlayniteWebOS.Api
                     case "screenshots":
                         RequireMethod(request, "GET");
                         return HttpResponse.Json(new { items = pluginData.Screenshots(game) });
+                    case "steam-trailer":
+                        // where the TV plays this game's Steam trailer from (or 404)
+                        RequireMethod(request, "GET");
+                        var master = pluginData.SteamTrailerMaster(game);
+                        if (master == null)
+                        {
+                            return HttpResponse.Error(404, "no_trailer", "This game has no Steam trailer.");
+                        }
+                        var masterFile = master.Split('?')[0];
+                        masterFile = masterFile.Substring(masterFile.LastIndexOf('/') + 1);
+                        return HttpResponse.Json(new { url = "/api/steam-video/" + Authenticate(request).Token + "/" + game.Id + "/" + masterFile });
                     case "screenshot":
                         // GET ?i=N&w=width: one screenshot, downloaded once and resized here
                         RequireMethod(request, "GET");
@@ -364,6 +384,40 @@ namespace PlayniteWebOS.Api
                 case ".wav": return "audio/wav";
                 default: return "audio/mpeg";
             }
+        }
+
+        private HttpResponse SteamVideo(HttpRequest request, string[] segments)
+        {
+            RequireMethod(request, "GET");
+            if (pairing.Authenticate(segments[2]) == null)
+            {
+                return HttpResponse.Error(401, "unauthorized", "Device is not paired or the token is invalid.");
+            }
+
+            if (!Guid.TryParse(segments[3], out var id) || api.Database.Games.Get(id) == null)
+            {
+                return NotFound();
+            }
+
+            var relative = string.Join("/", segments.Skip(4));
+            byte[] data;
+            try
+            {
+                data = pluginData.SteamVideoFile(api.Database.Games.Get(id), relative);
+            }
+            catch (System.Net.WebException e)
+            {
+                logger.Warn("CouchNite: Steam trailer file failed: " + e.Message);
+                return HttpResponse.Error(502, "steam_failed", "Steam did not send the trailer.");
+            }
+
+            if (data == null)
+            {
+                return NotFound();
+            }
+
+            var type = relative.EndsWith(".m3u8") ? "application/vnd.apple.mpegurl" : "video/mp4";
+            return HttpResponse.Bytes(data, type, relative.EndsWith(".m3u8") ? 60 : 86400);
         }
 
         private PairedDevice Authenticate(HttpRequest request)

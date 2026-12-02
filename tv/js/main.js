@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.1';
+  PW.VERSION = '0.6.2';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -162,6 +162,8 @@
         .info(3000)
         .then(function (info) {
           self.rememberWake(info);
+          // the TV's clock can be years off: measure "recent" against the PC's
+          if (info && info.now) self.clockOffset = Date.parse(info.now) - Date.now();
           return self.loadLibrary();
         })
         .then(function () {
@@ -527,6 +529,11 @@
           else if (key === Keys.BACK || key === Keys.ESC) done(false);
         };
       });
+    },
+
+    /** Now, by the PC's clock (the TV's may be wrong). */
+    now: function () {
+      return Date.now() + (this.clockOffset || 0);
     },
 
     gameById: function (id) {

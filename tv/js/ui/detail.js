@@ -190,7 +190,8 @@
       (game.favorite ? HEART_FULL : HEART) + esc(t(game.favorite ? 'detail.favorited' : 'detail.favorite')),
       t(game.favorite ? 'detail.unfavoriteHint' : 'detail.favoriteHint')
     );
-    if (game.trailer) actions += button('trailer', ICONS.trailer + esc(t('detail.trailer')), null);
+    var steamTrailer = !game.trailer && this.extras && this.extras.steamTrailer;
+    if (game.trailer || steamTrailer) actions += button('trailer', ICONS.trailer + esc(t('detail.trailer')), steamTrailer ? 'Steam' : null);
     if (this.screenshots && this.screenshots.length) {
       actions += button('screenshots', IMAGES + esc(t('detail.screenshots')), t('detail.screenshotsCount', { n: this.screenshots.length }));
     }
@@ -477,6 +478,20 @@
     );
   };
 
+  /** No trailer on the PC: the Steam one, streamed through the PC (the TV can't reach Steam itself). */
+  DetailScreen.prototype.playSteamTrailer = function () {
+    var app = this.app;
+    var game = this.game;
+    app.api
+      .request('GET', '/api/games/' + encodeURIComponent(game.id) + '/steam-trailer')
+      .then(function (result) {
+        Screens.push(new PW.TrailerScreen(app, game, { url: app.api.baseUrl + result.url, fromStart: true }));
+      })
+      .catch(function (error) {
+        app.toast(error && error.status === 404 ? t('detail.noSteamTrailer') : PW.errorText(error));
+      });
+  };
+
   /** Back closes an open panel before leaving the page. */
   DetailScreen.prototype.onBack = function () {
     var current = Nav.current;
@@ -532,6 +547,7 @@
     trailer: function () {
       var app = this.app;
       var game = this.game;
+      if (!game.trailer) return this.playSteamTrailer();
       var position = PW.Trailer.position();
       if (!PW.Trailer.isFor(game.id) || position < 2) {
         Screens.push(new PW.TrailerScreen(app, game, { fromStart: !PW.Trailer.isFor(game.id) }));

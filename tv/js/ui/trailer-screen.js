@@ -58,7 +58,8 @@
       trailer.video.muted = false;
       trailer.play();
     } else {
-      trailer.load(game.id, app.api.trailerUrl(game, false), false);
+      // options.url: a trailer from elsewhere (the Steam one, relayed by the PC)
+      trailer.load(game.id, options.url || app.api.trailerUrl(game, false), false);
     }
 
     var self = this;

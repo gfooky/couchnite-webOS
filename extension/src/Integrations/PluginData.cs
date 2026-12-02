@@ -82,7 +82,8 @@ namespace PlayniteWebOS.Integrations
                 { "activity", Safe(() => Activity(game.Id)) },
                 { "achievements", Safe(() => Achievements(game.Id)) },
                 { "music", MusicFile(game.Id) != null },
-                { "screenshots", IsSteam(game) }
+                { "screenshots", IsSteam(game) },
+                { "steamTrailer", IsSteam(game) } // checked with Steam only when played
             };
         }
 
@@ -321,9 +322,16 @@ namespace PlayniteWebOS.Integrations
             public string path_full { get; set; }
         }
 
+        private class SteamMovie
+        {
+            public string hls_h264 { get; set; }
+            public bool highlight { get; set; }
+        }
+
         private class SteamData
         {
             public List<SteamScreenshot> screenshots { get; set; }
+            public List<SteamMovie> movies { get; set; }
         }
 
         private class SteamApp
@@ -366,16 +374,73 @@ namespace PlayniteWebOS.Integrations
             return file;
         }
 
-        /// <summary>Full-size screenshot URLs (Steam CDN) for Steam games; the list is cached for a week.</summary>
+        /// <summary>Full-size screenshot URLs (Steam CDN) for Steam games.</summary>
         private List<string> SteamShots(Game game)
         {
             var result = new List<string>();
-            if (!IsSteam(game))
+            var data = SteamDetails(game);
+            if (data?.screenshots != null)
             {
-                return result;
+                foreach (var shot in data.screenshots.Take(12))
+                {
+                    if (!string.IsNullOrEmpty(shot.path_full)) result.Add(shot.path_full);
+                }
             }
 
-            var cache = Path.Combine(cacheDir, "steam-" + game.GameId + ".json");
+            return result;
+        }
+
+        /// <summary>
+        /// The game's Steam trailer as an HLS playlist URL (the highlighted one, else the first), or
+        /// null. Steam only offers streaming formats now; the PC relays them (SteamVideoFile).
+        /// </summary>
+        public string SteamTrailerMaster(Game game)
+        {
+            var movies = SteamDetails(game)?.movies;
+            if (movies == null)
+            {
+                return null;
+            }
+
+            var movie = movies.FirstOrDefault(m => m.highlight && !string.IsNullOrEmpty(m.hls_h264)) ??
+                        movies.FirstOrDefault(m => !string.IsNullOrEmpty(m.hls_h264));
+            return movie?.hls_h264;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex SafeVideoPath =
+            new System.Text.RegularExpressions.Regex(@"^[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-.]+)*\.(m3u8|m4s|mp4)$");
+
+        /// <summary>
+        /// One file of the trailer (playlist or chunk), fetched from Steam next to the playlist.
+        /// Only paths that look like the trailer's own files, never "..".
+        /// </summary>
+        public byte[] SteamVideoFile(Game game, string relative)
+        {
+            var master = SteamTrailerMaster(game);
+            if (master == null || relative.Contains("..") || !SafeVideoPath.IsMatch(relative))
+            {
+                return null;
+            }
+
+            var query = master.IndexOf('?');
+            var noQuery = query >= 0 ? master.Substring(0, query) : master;
+            var url = noQuery.Substring(0, noQuery.LastIndexOf('/') + 1) + relative;
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            using (var client = new WebClient())
+            {
+                return client.DownloadData(url);
+            }
+        }
+
+        /// <summary>Steam store data (screenshots, trailers) of a Steam game, cached for a week.</summary>
+        private SteamData SteamDetails(Game game)
+        {
+            if (!IsSteam(game))
+            {
+                return null;
+            }
+
+            var cache = Path.Combine(cacheDir, "steam2-" + game.GameId + ".json");
             string json = null;
             if (File.Exists(cache) && File.GetLastWriteTimeUtc(cache) > DateTime.UtcNow.AddDays(-7))
             {
@@ -388,7 +453,7 @@ namespace PlayniteWebOS.Integrations
                 {
                     client.Encoding = System.Text.Encoding.UTF8;
                     // only the app id goes to Steam
-                    json = client.DownloadString("https://store.steampowered.com/api/appdetails?filters=screenshots&appids=" + game.GameId);
+                    json = client.DownloadString("https://store.steampowered.com/api/appdetails?filters=screenshots,movies&appids=" + game.GameId);
                 }
 
                 Directory.CreateDirectory(cacheDir);
@@ -396,15 +461,7 @@ namespace PlayniteWebOS.Integrations
             }
 
             var parsed = Serialization.FromJson<Dictionary<string, SteamApp>>(json);
-            if (parsed != null && parsed.TryGetValue(game.GameId, out var app) && app.success && app.data?.screenshots != null)
-            {
-                foreach (var shot in app.data.screenshots.Take(12))
-                {
-                    if (!string.IsNullOrEmpty(shot.path_full)) result.Add(shot.path_full);
-                }
-            }
-
-            return result;
+            return parsed != null && parsed.TryGetValue(game.GameId, out var app) && app.success ? app.data : null;
         }
     }
 }

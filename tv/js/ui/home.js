@@ -6,6 +6,7 @@
   var esc = PW.esc;
   var t = PW.t;
   var Nav = PW.Nav;
+  var CONTINUE_DAYS = 30; // Continue playing: installed games played this recently
   var Screens = PW.Screens;
   var ui = PW.ui;
   var bindActions = ui.bindActions;
@@ -87,7 +88,18 @@
     }
     var builders = {
       continue: function () {
-        return [{ key: 'continue', items: games.filter(function (g) { return g.lastActivity; }).sort(newestFirst('lastActivity')) }];
+        // installed games played in the last month
+        var since = PW.App.now() - CONTINUE_DAYS * 86400000;
+        return [
+          {
+            key: 'continue',
+            items: games
+              .filter(function (g) {
+                return g.installed && g.lastActivity && new Date(g.lastActivity).getTime() >= since;
+              })
+              .sort(newestFirst('lastActivity'))
+          }
+        ];
       },
       favorites: function () {
         return [{ key: 'favorites', filter: 'favorite', items: games.filter(function (g) { return g.favorite; }) }];

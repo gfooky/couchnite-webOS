@@ -150,6 +150,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {
       app: 'playnite-webos', apiVersion: 1, version: '0.1.0-mock', name: 'PC-SIMULADO',
       playniteVersion: '10.x (mock)', playniteMode: 'Desktop', authenticated: authed,
+      now: new Date().toISOString(),
       wake: authed ? [{ mac: '00:11:22:33:44:55', ip: '127.0.0.1', broadcast: '127.255.255.255', wifi: true }] : null,
       features: { launch: true, install: true, events: true, imageResize: true }
     });
