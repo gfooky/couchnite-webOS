@@ -10,7 +10,7 @@
   function luna(service, method, params) {
     return new Promise(function (resolve, reject) {
       if (!isWebOS) {
-        reject(new Error('Fora do webOS'));
+        reject(new Error('Not running on webOS'));
         return;
       }
       var bridge = new window.PalmServiceBridge();
@@ -25,7 +25,7 @@
           result = { returnValue: false, errorText: String(message) };
         }
         if (result.returnValue === false) {
-          reject(new Error(result.errorText || 'Erro na chamada ' + method));
+          reject(new Error(result.errorText || 'Call failed: ' + method));
         } else {
           resolve(result);
         }
@@ -112,10 +112,10 @@
   function getDeviceName() {
     return luna('luna://com.webos.service.tv.systemproperty', 'getSystemInfo', { keys: ['modelName'] })
       .then(function (info) {
-        return info.modelName ? 'LG ' + info.modelName : 'TV LG';
+        return info.modelName ? 'LG ' + info.modelName : 'LG TV';
       })
       .catch(function () {
-        return isWebOS ? 'TV LG' : 'Navegador';
+        return isWebOS ? 'LG TV' : 'Browser';
       });
   }
 

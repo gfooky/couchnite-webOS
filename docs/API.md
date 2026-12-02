@@ -1,50 +1,50 @@
-# API da extensão (v1)
+# Extension API (v1)
 
-Servidor HTTP da extensão do Playnite, porta padrão **7380**, em todas as interfaces de rede.
-Todas as respostas são JSON (exceto imagens e eventos) e têm CORS liberado (`*`), porque o app da TV roda a partir de `file://`.
+HTTP server of the Playnite extension, default port **7380**, on every network interface.
+Every response is JSON (except images and events) and allows CORS (`*`), because the TV app runs from `file://`.
 
-## Autenticação
+## Authentication
 
-Toda rota, exceto `/api/info` e `/api/pair/*`, exige o token de um dispositivo pareado:
+Every route except `/api/info` and `/api/pair/*` needs the token of a paired device:
 
-- cabeçalho `Authorization: Bearer <token>`, ou
-- `?token=<token>` na URL (usado por `<img>` e `EventSource`, que não enviam cabeçalhos).
+- header `Authorization: Bearer <token>`, or
+- `?token=<token>` in the URL (used by `<img>` and `EventSource`, which can't send headers).
 
-Sem token válido: `401 {"error":"unauthorized"}`.
+Without a valid token: `401 {"error":"unauthorized"}`.
 
-Erros sempre seguem o formato `{"error": "<código>", "message": "<texto em inglês>"}`. O app da TV traduz pelo código; a mensagem é só um texto de reserva.
+Errors always look like `{"error": "<code>", "message": "<English text>"}`. The TV app translates by the code; the message is only a fallback.
 
-`/api/info` informa também `playniteLanguage` (ex.: `en_US`). As janelas que a extensão abre no PC seguem esse idioma (inglês, ou português se o Playnite estiver em português).
+`/api/info` also reports `playniteLanguage` (e.g. `en_US`). The windows the extension opens on the PC follow that language (English, or Portuguese when Playnite is in Portuguese).
 
-## Pareamento
+## Pairing
 
-1. A TV chama `POST /api/pair/request` com `{"deviceName": "LG OLED55C1"}` e recebe `{"requestId", "expiresInSeconds": 300}`.
-2. O Playnite mostra um código de 4 dígitos (diálogo + notificação).
-3. A TV chama `POST /api/pair/confirm` com `{"requestId", "code"}` e recebe `{"token", "deviceId", "name"}`.
+1. The TV calls `POST /api/pair/request` with `{"deviceName": "LG OLED55C1"}` and gets `{"requestId", "expiresInSeconds": 300}`.
+2. Playnite shows a 4-digit code (dialog + notification).
+3. The TV calls `POST /api/pair/confirm` with `{"requestId", "code"}` and gets `{"token", "deviceId", "name"}`.
 
-Cinco códigos errados invalidam o pedido. Os tokens ficam salvos em
+Five wrong codes invalidate the request. Tokens are saved in
 `%APPDATA%\Playnite\ExtensionsData\3f6a2c1e-8b4d-4e7a-9c51-2d7e0f9a6b13\config.json`.
-No menu do Playnite: *Extensões → CouchNite → Desparear todas as TVs*.
+In the Playnite menu: *Extensions → CouchNite → Unpair all TVs*.
 
-## Rotas
+## Routes
 
-| Método | Rota | Descrição |
+| Method | Route | Description |
 |---|---|---|
-| GET | `/api/info` | `{app:"playnite-webos", apiVersion, version, name, playniteVersion, playniteMode, authenticated, wake, features}`. Usado também para descoberta na rede. `wake` (só para TVs pareadas): placas de rede do PC para Wake-on-LAN, `[{mac, ip, broadcast, wifi}]`, a que a TV alcançou primeiro. |
-| POST | `/api/pair/request` | Inicia o pareamento. |
-| POST | `/api/pair/confirm` | Conclui o pareamento. |
-| GET | `/api/games` | `{total, items:[Resumo]}`. Filtros: `installed=1`, `favorite=1`, `hidden=1` (inclui ocultos), `q=texto`. Ordem: `sort=name` (padrão), `lastActivity`, `added`, `playtime`. Paginação: `offset`, `limit` (0 = tudo). |
-| GET | `/api/games/{id}` | Detalhes de um jogo. |
-| GET | `/api/games/{id}/cover` <br> `/background` <br> `/icon` | Imagem. `?w=400` reduz para essa largura (JPEG, com cache em disco). Arquivos acima de 400 KB são recomprimidos mesmo sem redução. Sem `w`: arquivo original. |
-| GET | `/api/games/{id}/logo` | Logo do jogo (da extensão Extra Metadata Loader). `?w=` reduz mantendo a transparência (PNG). |
-| GET | `/api/games/{id}/trailer` <br> `/microtrailer` | Vídeo MP4 da Extra Metadata Loader. Aceita `Range` (resposta 206), para o player avançar e começar antes do download terminar. |
-| POST | `/api/games/{id}/launch` | Abre o jogo no PC, ou começa a instalação se não estiver instalado. Resposta `{ok, action: "start" \| "install" \| "alreadyRunning"}`. |
-| GET | `/api/sources` | `{items:[{name, icon}]}`: bibliotecas usadas pelos jogos (Steam, Epic…). `icon` é a versão do ícone ou `null`. |
-| GET | `/api/sources/icon?name=Steam&w=96` | Ícone da biblioteca, tirado da extensão de biblioteca instalada no Playnite (PNG com transparência). |
+| GET | `/api/info` | `{app:"playnite-webos", apiVersion, version, name, playniteVersion, playniteMode, authenticated, now, wake, features}`. Also used for network discovery. `now`: the PC's clock (UTC). `wake` (paired TVs only): the PC's network adapters for Wake-on-LAN, `[{mac, ip, broadcast, wifi}]`, the one the TV reached first. |
+| POST | `/api/pair/request` | Starts pairing. |
+| POST | `/api/pair/confirm` | Finishes pairing. |
+| GET | `/api/games` | `{total, items:[Summary]}`. Filters: `installed=1`, `favorite=1`, `hidden=1` (includes hidden games), `q=text`. Order: `sort=name` (default), `lastActivity`, `added`, `playtime`. Paging: `offset`, `limit` (0 = everything). |
+| GET | `/api/games/{id}` | A game's details. |
+| GET | `/api/games/{id}/cover` <br> `/background` <br> `/icon` | Image. `?w=400` scales down to that width (JPEG, cached on disk). Files over 400 KB are recompressed even without scaling. Without `w`: the original file. |
+| GET | `/api/games/{id}/logo` | The game's logo (from the Extra Metadata Loader extension). `?w=` scales down and keeps transparency (PNG). |
+| GET | `/api/games/{id}/trailer` <br> `/microtrailer` | MP4 video from Extra Metadata Loader. Supports `Range` (206 response), so the player can seek and start before the download ends. |
+| POST | `/api/games/{id}/launch` | Starts the game on the PC, or starts installing it when it isn't installed. Response `{ok, action: "start" \| "install" \| "alreadyRunning"}`. |
+| GET | `/api/sources` | `{items:[{name, icon}]}`: libraries the games come from (Steam, Epic…). `icon` is the icon's version or `null`. |
+| GET | `/api/sources/icon?name=Steam&w=96` | The library's icon, taken from the library extension installed in Playnite (PNG with transparency). |
 | GET | `/api/status` | `{running:[{id, name, startedAt}]}` |
-| GET | `/api/events` | Server-Sent Events (veja abaixo). |
+| GET | `/api/events` | Server-Sent Events (see below). |
 
-### Resumo de jogo
+### Game summary
 
 ```json
 {
@@ -54,33 +54,33 @@ No menu do Playnite: *Extensões → CouchNite → Desparear todas as TVs*.
   "installed": true, "favorite": false, "hidden": false,
   "lastActivity": "2026-11-28T21:14:00", "added": "2025-01-02T10:00:00",
   "playtime": 123456, "playCount": 12,
-  "completionStatus": "Jogando", "releaseYear": 2023
+  "completionStatus": "Playing", "releaseYear": 2023
 }
 ```
 
-`cover`, `background`, `icon`, `logo`, `trailer` e `microtrailer` não são URLs: são uma versão curta do arquivo (muda quando o arquivo muda) ou `null` se o jogo não tem esse arquivo.
-O cliente monta `/api/games/{id}/cover?w=…&v=<versão>&token=…`, então o cache do navegador fica correto.
+`cover`, `background`, `icon`, `logo`, `trailer` and `microtrailer` are not URLs: they are a short version of the file (it changes when the file changes), or `null` when the game has no such file.
+The client builds `/api/games/{id}/cover?w=…&v=<version>&token=…`, so the browser cache stays correct.
 
-`logo`, `trailer` e `microtrailer` vêm de `%APPDATA%\Playnite\ExtraMetadata\games\{id}\` (`Logo.png`, `VideoTrailer.mp4`, `VideoMicrotrailer.mp4`), a pasta onde a extensão **Extra Metadata Loader** salva os arquivos. Sem ela, esses campos são sempre `null`.
+`logo`, `trailer` and `microtrailer` come from `%APPDATA%\Playnite\ExtraMetadata\games\{id}\` (`Logo.png`, `VideoTrailer.mp4`, `VideoMicrotrailer.mp4`), the folder where the **Extra Metadata Loader** extension saves its files. Without it, these fields are always `null`.
 
-`playtime` em segundos.
+`playtime` is in seconds.
 
-### Detalhes de jogo
+### Game details
 
-Resumo, mais: `description` (texto puro, convertido do HTML do Playnite), `developers`, `publishers`,
-`features`, `tags`, `categories`, `series`, `releaseDate` (`AAAA`, `AAAA-MM` ou `AAAA-MM-DD`),
+The summary, plus: `description` (plain text, converted from Playnite's HTML), `developers`, `publishers`,
+`features`, `tags`, `categories`, `series`, `releaseDate` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`),
 `criticScore`, `communityScore`, `userScore`, `isRunning`, `isLaunching`.
 
-### Eventos
+### Events
 
-`GET /api/events?token=…` mantém a conexão aberta e envia:
+`GET /api/events?token=…` keeps the connection open and sends:
 
-| Evento | Dados |
+| Event | Data |
 |---|---|
-| `gameStarting` | `{id, name}`: o pedido de abrir chegou ao Playnite |
+| `gameStarting` | `{id, name}`: the start request reached Playnite |
 | `gameStarted` | `{id, name}` |
 | `gameStopped` | `{id, name, elapsedSeconds}` |
 | `gameInstalling` / `gameInstalled` | `{id, name}` |
-| `libraryUpdated` | `{}`: a biblioteca mudou (enviado 3 s depois da última mudança) |
+| `libraryUpdated` | `{}`: the library changed (sent 3 s after the last change) |
 
-Um comentário `: ping` é enviado a cada 20 s para manter a conexão viva.
+A `: ping` comment is sent every 20 s to keep the connection alive.

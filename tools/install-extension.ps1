@@ -8,11 +8,11 @@ $root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root 'extension'
 
 if (Get-Process -Name 'Playnite.DesktopApp', 'Playnite.FullscreenApp' -ErrorAction SilentlyContinue) {
-    Write-Error 'Feche o Playnite antes de instalar a extensão.'
+    Write-Error 'Close Playnite before installing the extension.'
 }
 
 & dotnet build $project -c Release -nologo
-if ($LASTEXITCODE -ne 0) { throw 'Falha no build.' }
+if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
 $target = Join-Path $PlayniteData 'Extensions\PlayniteWebOS'
 New-Item -ItemType Directory -Force $target | Out-Null
@@ -21,4 +21,4 @@ foreach ($file in 'PlayniteWebOS.dll', 'PlayniteWebOS.pdb', 'extension.yaml', 'i
     $source = Join-Path $output $file
     if (Test-Path $source) { Copy-Item $source $target -Force }
 }
-Write-Output "Extensão instalada em $target. Abra o Playnite."
+Write-Output "Extension installed in $target. Start Playnite."

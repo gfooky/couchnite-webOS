@@ -10,12 +10,12 @@ import { fileURLToPath } from 'node:url';
 const PORT = Number(process.env.PORT || 7380);
 const TV_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tv');
 
-const words1 = ['Ecos', 'Lâmina', 'Coroa', 'Maré', 'Vento', 'Forja', 'Neon', 'Raízes', 'Órbita', 'Faróis', 'Areia', 'Cinza'];
-const words2 = ['do Norte', 'Partida', 'de Ferro', 'Silenciosa', 'Infinita', 'do Abismo', 'Perdida', 'Selvagem', 'Celeste', 'Quebrada'];
+const words1 = ['Echoes', 'Blade', 'Crown', 'Tide', 'Wind', 'Forge', 'Neon', 'Roots', 'Orbit', 'Beacons', 'Sand', 'Ash'];
+const words2 = ['of the North', 'Unbound', 'of Iron', 'in Silence', 'Forever', 'of the Abyss', 'Lost', 'Wild', 'Above', 'Broken'];
 const platforms = ['PC (Windows)', 'PC (Windows)', 'PC (Windows)', 'Nintendo Switch', 'PlayStation 2'];
 const sources = ['Steam', 'Steam', 'Epic', 'GOG', 'Ubisoft Connect', null];
-const genres = ['Ação', 'Aventura', 'RPG', 'Estratégia', 'Corrida', 'Plataforma', 'Puzzle', 'Simulação', 'Roguelike', 'Tiro'];
-const statuses = ['Não jogado', 'Jogando', 'Zerado', 'Abandonado', 'Planejado'];
+const genres = ['Action', 'Adventure', 'RPG', 'Strategy', 'Racing', 'Platformer', 'Puzzle', 'Simulation', 'Roguelike', 'Shooter'];
+const statuses = ['Not Played', 'Playing', 'Beaten', 'Abandoned', 'Plan to Play'];
 
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -46,7 +46,7 @@ const games = Array.from({ length: 64 }, (_, i) => {
     completionStatus: pick(statuses),
     releaseYear: 1998 + Math.floor(rnd() * 28),
     series: i % 4 === 0 ? ['Saga ' + words1[i % 3]] : [],
-    developers: ['Estúdio ' + (i % 5)],
+    developers: ['Studio ' + (i % 5)],
     tags: []
   };
 });
@@ -55,12 +55,12 @@ games.forEach((g) => (g.sortName = g.name));
 const detail = (g) => ({
   ...g,
   description:
-    `${g.name} é um jogo de ${g.genres.join(' e ').toLowerCase()} inventado para testar esta tela.\n\n` +
-    'Explore regiões geradas, enfrente chefes e descubra segredos escondidos. ' +
-    'Este texto é longo de propósito para testar a rolagem da descrição com o controle remoto. '.repeat(6),
-  developers: ['Estúdio Fictício'],
-  publishers: ['Distribuidora Exemplo'],
-  features: ['Um jogador', 'Suporte a controle'],
+    `${g.name} is a made-up ${g.genres.join(' and ').toLowerCase()} game for testing this screen.\n\n` +
+    'Explore generated regions, fight bosses and find hidden secrets. ' +
+    'This text is long on purpose, to test scrolling the description with the remote. '.repeat(6),
+  developers: ['Fictional Studio'],
+  publishers: ['Example Publisher'],
+  features: ['Single Player', 'Controller Support'],
   tags: [],
   categories: [],
   series: [],
@@ -148,7 +148,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/info') {
     return json(res, 200, {
-      app: 'playnite-webos', apiVersion: 1, version: '0.1.0-mock', name: 'PC-SIMULADO',
+      app: 'playnite-webos', apiVersion: 1, version: '0.1.0-mock', name: 'MOCK-PC',
       playniteVersion: '10.x (mock)', playniteMode: 'Desktop', authenticated: authed,
       now: new Date().toISOString(),
       wake: authed ? [{ mac: '00:11:22:33:44:55', ip: '127.0.0.1', broadcast: '127.255.255.255', wifi: true }] : null,
@@ -160,21 +160,21 @@ const server = http.createServer(async (req, res) => {
     const requestId = crypto.randomUUID().replace(/-/g, '');
     const code = String(Math.floor(1000 + Math.random() * 9000));
     pending.set(requestId, { code, name: body.deviceName || 'TV' });
-    console.log(`\n>>> Pareamento pedido por "${body.deviceName}". CÓDIGO: ${code}\n`);
+    console.log(`\n>>> Pairing requested by "${body.deviceName}". CODE: ${code}\n`);
     return json(res, 200, { requestId, expiresInSeconds: 300 });
   }
   if (p === '/api/pair/confirm' && req.method === 'POST') {
     const body = await readBody(req);
     const entry = pending.get(body.requestId);
-    if (!entry) return json(res, 404, { error: 'pairing_expired', message: 'O pedido de pareamento expirou. Comece de novo.' });
-    if (entry.code !== String(body.code || '').trim()) return json(res, 403, { error: 'invalid_code', message: 'Código incorreto.' });
+    if (!entry) return json(res, 404, { error: 'pairing_expired', message: 'The pairing request expired. Start again.' });
+    if (entry.code !== String(body.code || '').trim()) return json(res, 403, { error: 'invalid_code', message: 'Wrong code.' });
     pending.delete(body.requestId);
     const newToken = crypto.randomBytes(32).toString('hex');
     devices.set(newToken, entry.name);
-    console.log(`>>> "${entry.name}" pareado.`);
-    return json(res, 200, { token: newToken, deviceId: crypto.randomUUID(), name: 'PC-SIMULADO' });
+    console.log(`>>> "${entry.name}" paired.`);
+    return json(res, 200, { token: newToken, deviceId: crypto.randomUUID(), name: 'MOCK-PC' });
   }
-  if (!authed) return json(res, 401, { error: 'unauthorized', message: 'Dispositivo não pareado ou token inválido.' });
+  if (!authed) return json(res, 401, { error: 'unauthorized', message: 'Device not paired or invalid token.' });
 
   if (p === '/api/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
@@ -190,7 +190,7 @@ const server = http.createServer(async (req, res) => {
   }
   const m = p.match(/^\/api\/games\/([0-9a-f-]{36})(?:\/(cover|background|icon|launch|favorite|extras|achievements|screenshots|screenshot))?$/);
   const game = m && games.find((g) => g.id === m[1]);
-  if (!game) return json(res, 404, { error: 'game_not_found', message: 'Jogo não encontrado.' });
+  if (!game) return json(res, 404, { error: 'game_not_found', message: 'Game not found.' });
   if (!m[2]) {
     const { hue, ...rest } = detail(game);
     return json(res, 200, rest);
@@ -215,7 +215,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (m[2] === 'achievements') {
     const items = Array.from({ length: 20 }, (_, k) => ({
-      name: 'Conquista ' + (k + 1), description: 'Faça a coisa número ' + (k + 1), hidden: k === 19,
+      name: 'Achievement ' + (k + 1), description: 'Do thing number ' + (k + 1), hidden: k === 19,
       icon: null, percent: 50 - k * 2, unlocked: k < 7, unlockedAt: null
     }));
     return json(res, 200, { items });
@@ -230,7 +230,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (m[2] === 'launch' && req.method === 'POST') {
     const action = game.installed ? 'start' : 'install';
-    console.log(`>>> ${action === 'start' ? 'ABRIR' : 'INSTALAR'}: ${game.name}`);
+    console.log(`>>> ${action === 'start' ? 'START' : 'INSTALL'}: ${game.name}`);
     publish(action === 'start' ? 'gameStarting' : 'gameInstalling', { id: game.id, name: game.name });
     if (action === 'start') {
       setTimeout(() => publish('gameStarted', { id: game.id, name: game.name }), 1500);
@@ -242,11 +242,11 @@ const server = http.createServer(async (req, res) => {
     }
     return json(res, 200, { ok: true, action });
   }
-  if (!game[m[2]]) return json(res, 404, { error: 'no_image', message: 'Este jogo não tem essa imagem.' });
+  if (!game[m[2]]) return json(res, 404, { error: 'no_image', message: 'This game has no such image.' });
   res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600' });
   return res.end(svg(m[2], game));
 });
 
 server.listen(PORT, () => {
-  console.log(`Mock CouchNite em http://localhost:${PORT}  (app da TV: http://localhost:${PORT}/)`);
+  console.log(`Mock CouchNite at http://localhost:${PORT}  (TV app: http://localhost:${PORT}/)`);
 });
