@@ -21,7 +21,9 @@
       el.className = 'screensaver hidden';
       el.innerHTML =
         '<div class="ss-slide"></div><div class="ss-slide"></div><div class="ss-shade"></div>' +
-        '<div class="ss-info"><div class="ss-title"></div><div class="ss-clock clock"></div></div>';
+        '<div class="ss-info"><div class="ss-left"><div class="ss-title"></div><div class="ss-stats"></div>' +
+        '<div class="ss-open"><span class="ss-key">OK</span><span class="ss-open-label"></span></div></div>' +
+        '<div class="ss-clock clock"></div></div>';
       stage.appendChild(el);
       this.el = el;
       this.slides = el.querySelectorAll('.ss-slide');
@@ -30,27 +32,23 @@
     },
 
     /**
-     * The TV asks the app in front before starting its own screensaver. While ours is on in
-     * Settings, answer no, so the TV's doesn't cover ours (or start before it).
+     * While ours is on in Settings, the TV's own screensaver must not start (it would cover ours).
+     * The app may not talk to the TV's power service, so the background service answers the TV
+     * for us; this subscription tells it we're running (it ends when the app closes).
      */
     holdSystemScreensaver: function () {
-      var self = this;
-      var client = PW.Platform.APP_ID;
-      PW.Platform.subscribe('luna://com.webos.service.tvpower/power', 'registerScreenSaverRequest', { clientName: client }, function (message) {
-        if (message.returnValue === false) {
-          console.warn('screensaver request:', message.errorText);
-          return;
-        }
-        if (!message.timestamp) return; // the subscription's first answer
-        var ours = !!self.minutes() && !document.hidden;
-        PW.Platform.luna('luna://com.webos.service.tvpower/power', 'responseScreenSaverRequest', {
-          clientName: client,
-          ack: !ours, // false = don't start the TV's screensaver
-          timestamp: message.timestamp
-        }).catch(function (error) {
-          console.warn('screensaver response:', error);
-        });
+      this.heldFor = !!this.minutes();
+      PW.Platform.subscribe('luna://' + PW.Platform.APP_ID + '.service', 'holdScreensaver', { hold: this.heldFor }, function (message) {
+        if (message.returnValue === false) console.warn('screensaver hold:', message.errorText);
       });
+    },
+
+    /** Settings changed: tell the service whether to keep holding. */
+    syncHold: function () {
+      var wanted = !!this.minutes();
+      if (wanted === this.heldFor || !PW.Platform.isWebOS) return;
+      this.heldFor = wanted;
+      PW.Platform.service('holdScreensaver', { hold: wanted }).catch(function () {});
     },
 
     minutes: function () {
@@ -61,6 +59,7 @@
     poke: function () {
       var self = this;
       clearTimeout(this.idleTimer);
+      this.syncHold();
       if (!this.minutes()) return;
       this.idleTimer = setTimeout(function () {
         self.maybeShow();
@@ -85,6 +84,7 @@
     show: function () {
       this.active = true;
       PW.Trailer.stop();
+      this.el.querySelector('.ss-open-label').textContent = PW.t('screensaver.open');
       this.el.classList.remove('hidden');
       this.app.startClock();
       this.next();
@@ -155,6 +155,39 @@
       return this.app.gameById(id) || this.nextGame();
     },
 
+    /** Time played and achievements of the game on screen (achievements come from the PC). */
+    showStats: function (game) {
+      var self = this;
+      var box = this.el.querySelector('.ss-stats');
+      function draw(achievements) {
+        var parts = [];
+        var played = PW.formatPlaytime(game.playtime);
+        if (played) parts.push('<span>' + PW.ICON_CLOCK + esc(PW.t('screensaver.playtime', { time: played })) + '</span>');
+        if (achievements && achievements.total) {
+          parts.push('<span>' + PW.ICON_TROPHY + esc(achievements.unlocked + '/' + achievements.total) + '</span>');
+        }
+        box.innerHTML = parts.join('');
+      }
+      this.statsCache = this.statsCache || {};
+      if (game.id in this.statsCache) return draw(this.statsCache[game.id]);
+      draw(null);
+      this.app.api
+        .request('GET', '/api/games/' + encodeURIComponent(game.id) + '/extras')
+        .then(function (extras) {
+          self.statsCache[game.id] = (extras && extras.achievements) || null;
+          if (self.active && self.currentId === game.id) draw(self.statsCache[game.id]);
+        })
+        .catch(function () {});
+    },
+
+    /** OK on the screensaver: the game on screen, its page. */
+    openCurrent: function () {
+      var id = this.currentId;
+      this.hide();
+      var screen = PW.Screens.current();
+      if (id && !(screen instanceof PW.DetailScreen && screen.game.id === id)) this.app.openDetail(id);
+    },
+
     next: function () {
       var self = this;
       var app = this.app;
@@ -174,6 +207,8 @@
         outgoing.classList.remove('visible');
         self.layer = 1 - self.layer;
         var logo = app.api.imageUrl(game, 'logo', 900);
+        self.currentId = game.id;
+        self.showStats(game);
         self.el.querySelector('.ss-title').innerHTML = logo
           ? '<img alt="' + esc(game.name) + '" src="' + esc(logo) + '">'
           : '<span>' + esc(game.name) + '</span>';

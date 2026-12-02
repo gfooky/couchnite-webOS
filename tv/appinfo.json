@@ -1,6 +1,6 @@
 {
   "id": "com.playnitewebos.app",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "vendor": "CouchNite",
   "type": "web",
   "main": "index.html",
@@ -17,7 +17,6 @@
   "requiredACG": [
     "application.launcher",
     "application.query",
-    "externalinput.query",
-    "tv.management"
+    "externalinput.query"
   ]
 }

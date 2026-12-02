@@ -2267,25 +2267,276 @@ button.detail-synopsis.focused {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
-.description-card {
-  width: 1300px;
-  max-width: 1300px;
-}
+/* ------------------------------------------ top bar icons: the name slides out on focus */
 
-.description-view {
-  max-height: 640px;
+.icon-btn {
+  width: auto;
+  min-width: 60px;
+  padding: 0 14px;
+  border-radius: 30px;
+  justify-content: flex-start;
   overflow: hidden;
+  white-space: nowrap;
 }
 
-.description-text {
-  font-size: 28px;
-  line-height: 1.6;
+.icon-btn svg {
+  flex: none;
+}
+
+.icon-label {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  font-size: 24px;
+  font-weight: 700;
+  transition: max-width 0.2s ease, opacity 0.15s ease, margin 0.2s ease;
+}
+
+.icon-btn.focused {
+  transform: none;
+}
+
+.icon-btn.focused .icon-label {
+  max-width: 360px;
+  opacity: 1;
+  margin-left: 10px;
+}
+
+/* ------------------------------------------------ game page v0.6: description opens in place */
+
+.desc-open {
+  margin: 20px 0 0 -18px;
+  max-width: 1236px;
+}
+
+.desc-para {
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-size: 26px;
+  line-height: 1.5;
   color: #d5d8e0;
-  white-space: pre-line;
-  transition: transform 0.2s ease;
 }
 
-.description-hint {
-  margin-top: 28px;
-  font-size: 22px;
+.desc-para.focused,
+.desc-about.focused {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.desc-about {
+  display: flex;
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 16px;
+}
+
+.desc-about .about-cover {
+  width: 160px;
+  height: 240px;
+  margin-right: 32px;
+}
+
+.people-list > div + div {
+  margin-top: 10px;
+}
+
+/* stat cards: each one is a button that opens its details below */
+
+button.tile {
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  border: 0;
+  min-width: 300px;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+button.tile.focused {
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+
+button.tile.open {
+  background: rgba(var(--accent-rgb), 0.22);
+}
+
+.tile small {
+  display: flex;
+  align-items: center;
+}
+
+.tile-chevron {
+  width: 26px;
+  height: 26px;
+  margin-left: 6px;
+  transition: transform 0.15s ease;
+}
+
+.tile.open .tile-chevron {
+  transform: rotate(180deg);
+}
+
+.tile-of {
+  font-size: 24px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.detail-panel {
+  margin: 12px 0 10px;
+  padding: 28px 32px 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.detail-panel h3 {
+  margin: 0 0 20px;
+  font-size: 30px;
+}
+
+.panel-items {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.panel-item {
+  min-width: 300px;
+  margin: 0 18px 18px 0;
+  padding: 18px 24px 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.panel-item small {
+  display: block;
+  font-size: 20px;
+  color: var(--muted);
+}
+
+.panel-item b {
+  display: block;
+  font-size: 30px;
+  margin: 6px 0 12px;
+}
+
+.panel-item .progress {
+  margin-bottom: 10px;
+  height: 6px;
+}
+
+.panel-item.focused,
+.achievement.focused {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+
+.sessions-list .panel-item {
+  min-width: 380px;
+}
+
+.achievement-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.achievement-grid .achievement {
+  width: 520px;
+  margin: 0 16px 16px 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+
+.achievement b {
+  display: block;
+  font-size: 24px;
+}
+
+.achievement small {
+  display: block;
+  font-size: 19px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.achievement.locked img,
+.achievement.locked .achievement-icon {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.achievement.locked b {
+  color: var(--muted);
+}
+
+/* related games: a normal row of cards at the end of the page */
+
+.detail-lower .related {
+  height: auto;
+  margin: 40px -96px 0;
+}
+
+.detail-lower .related h2 {
+  margin-left: 96px;
+}
+
+/* ------------------------------------------- screensaver: stats and "open game" */
+
+.ss-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ss-stats {
+  display: flex;
+  margin-top: 22px;
+  font-size: 28px;
+  color: #e6e8ee;
+}
+
+.ss-stats span {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 34px;
+}
+
+.inline-icon {
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
+  flex: none;
+}
+
+.ss-open {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 26px;
+  padding: 10px 26px 10px 10px;
+  border-radius: 40px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b0c10;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.ss-key {
+  margin-right: 14px;
+  padding: 6px 14px;
+  border-radius: 24px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 20px;
+}
+
+/* five buttons on one line: wider than the text column, secondary ones only as wide as needed */
+.detail-hero .actions {
+  width: 1728px;
+  max-width: none;
+  flex-wrap: nowrap;
+}
+
+.detail-hero .actions .btn:not(.primary) {
+  min-width: 0;
 }

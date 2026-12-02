@@ -51,6 +51,14 @@ $result = Invoke-TvScript $remote
 if (-not ($result -match '"installed"')) { throw "Install failed: $result" }
 Write-Output "Installed $appId $($appInfo.version) on $Tv."
 
+# The background service holds off the TV's own screensaver, which needs system permissions:
+# Homebrew Channel's elevate-service runs it as root. Redone after every install.
+$elevate = @"
+E=/media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service
+if [ -x "`$E" ]; then "`$E" $appId.service > /tmp/pw-elevate.log 2>&1; echo "elevate exit `$?"; tail -2 /tmp/pw-elevate.log; rm -f /tmp/pw-elevate.log; else echo 'elevate-service not found'; fi
+"@
+Write-Output (Invoke-TvScript $elevate)
+
 if (-not $NoLaunch) {
     # "luna-send -n 1" prints nothing and doesn't act on some TVs; interactive mode (-i) does.
     $launch = @"

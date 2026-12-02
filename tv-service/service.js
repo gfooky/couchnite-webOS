@@ -18,6 +18,7 @@ var dgram = require('dgram');
 var Service = require('webos-service');
 
 var SERVICE_ID = 'com.playnitewebos.app.service';
+var APP_ID = 'com.playnitewebos.app';
 var MAX_ARMED_MS = 12 * 3600 * 1000; // give up after a very long session
 var RETRY_MS = 5000;
 
@@ -50,6 +51,12 @@ function releaseAlive() {
   service.activityManager.complete(activity, function () {});
 }
 
+/** Keep the service running while it watches a game or holds the screensaver. */
+function updateAlive() {
+  if (armed || Object.keys(holders).length) holdAlive();
+  else releaseAlive();
+}
+
 /* ------------------------------------------------------------ watching */
 
 function closeStream() {
@@ -72,7 +79,7 @@ function disarm(reason) {
   armed = null;
   clearTimeout(expireTimer);
   closeStream();
-  releaseAlive();
+  updateAlive();
 }
 
 function scheduleRetry() {
@@ -191,7 +198,7 @@ service.register('arm', function (message) {
     since: Date.now()
   };
   log('armed for ' + (armed.gameId || 'any game') + ', expecting ' + armed.expect.join(', '));
-  holdAlive();
+  updateAlive();
   expireTimer = setTimeout(function () {
     disarm('expired');
   }, MAX_ARMED_MS);
@@ -262,11 +269,86 @@ service.register('wake', function (message) {
   });
 });
 
+/* -------------------------------------------------- the TV's own screensaver */
+
+// The TV asks registered clients before starting its screensaver; answering ack:false holds it
+// off (as Kodi does). The web app isn't allowed to (tv.management is a system group), so this
+// service does it: it needs to be elevated by Homebrew Channel (tools/install-tv.ps1 does it).
+var POWER = 'luna://com.webos.service.tvpower/power/';
+var holders = {}; // app subscriptions: while one is open and wants it, the screensaver is held
+var holdWanted = false;
+var powerSub = null;
+
+function holding() {
+  return holdWanted && Object.keys(holders).length > 0;
+}
+
+function answerScreensaver(timestamp) {
+  function reply(ack) {
+    service.call(POWER + 'responseScreenSaverRequest', { clientName: SERVICE_ID, ack: ack, timestamp: timestamp }, function (r) {
+      if (r.payload && r.payload.returnValue === false) log('screensaver answer refused: ' + r.payload.errorText);
+    });
+  }
+  if (!holding()) return reply(true);
+  // only while CouchNite is the app on screen
+  service.call('luna://com.webos.applicationManager/getForegroundAppInfo', {}, function (message) {
+    var foreground = message.payload && message.payload.appId;
+    var ours = !foreground || foreground === APP_ID;
+    reply(!ours);
+    if (ours) log('held the TV screensaver');
+  });
+}
+
+function watchPower() {
+  if (powerSub) return;
+  powerSub = service.subscribe(POWER + 'registerScreenSaverRequest', { subscribe: true, clientName: SERVICE_ID });
+  powerSub.on('response', function (message) {
+    var p = message.payload || {};
+    if (p.returnValue === false) {
+      log('screensaver register refused: ' + p.errorText + ' (is the service elevated?)');
+      return;
+    }
+    if (p.timestamp !== undefined) answerScreensaver(p.timestamp);
+  });
+  powerSub.on('cancel', function () {
+    powerSub = null;
+  });
+}
+
+function unwatchPower() {
+  if (!powerSub) return;
+  try {
+    powerSub.cancel();
+  } catch (e) {
+    /* gone */
+  }
+  powerSub = null;
+}
+
+// The app keeps a subscription open while it runs; {hold} says whether its own screensaver is on.
+service.register(
+  'holdScreensaver',
+  function (message) {
+    var p = message.payload || {};
+    holdWanted = !!p.hold;
+    if (message.isSubscription) holders[message.uniqueToken] = true;
+    if (holding()) watchPower();
+    updateAlive();
+    message.respond({ returnValue: true, hold: holdWanted, subscribed: !!message.isSubscription });
+  },
+  function (message) {
+    delete holders[message.uniqueToken];
+    if (!Object.keys(holders).length) unwatchPower();
+    updateAlive();
+  }
+);
+
 service.register('status', function (message) {
   message.respond({
     returnValue: true,
     armed: armed ? { gameId: armed.gameId, appId: armed.appId, expect: armed.expect, since: armed.since } : null,
     connected: !!request,
+    screensaver: { holding: holding(), wanted: holdWanted, apps: Object.keys(holders).length, watching: !!powerSub },
     log: history
   });
 });

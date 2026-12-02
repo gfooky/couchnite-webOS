@@ -254,6 +254,11 @@
       }
     },
 
+    /** Distance from the top of a scroll container's content to the node (ignores the scroll). */
+    offsetWithin: function (node, ancestor) {
+      return offsetWithin(node, ancestor);
+    },
+
     /** Back to the top of a scroll container (e.g. after changing a filter). */
     resetScroll: function (scroller) {
       var inner = scroller && scroller.querySelector('.scroll-inner');

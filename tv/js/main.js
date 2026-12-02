@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.5.2';
+  PW.VERSION = '0.6.0';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -788,9 +788,11 @@
       var screen = Screens.current();
 
       // The screensaver eats the key that wakes the app up.
+      // OK opens the page of the game on screen.
       if (PW.Screensaver.active) {
         event.preventDefault();
-        PW.Screensaver.hide();
+        if (key === Keys.ENTER) PW.Screensaver.openCurrent();
+        else PW.Screensaver.hide();
         return;
       }
       PW.Screensaver.poke();

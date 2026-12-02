@@ -28,6 +28,8 @@ namespace PlayniteWebOS.Api
                 { "genres", Names(game.Genres) },
                 { "ageRatings", Names(game.AgeRatings) }, // parental control on the TV
                 { "tags", Names(game.Tags) },
+                { "series", Names(game.Series) }, // related games on the TV
+                { "developers", Names(game.Developers) },
                 { "source", game.Source?.Name },
                 { "installed", game.IsInstalled },
                 { "favorite", game.Favorite },
@@ -45,11 +47,9 @@ namespace PlayniteWebOS.Api
         {
             var result = Summary(game, extras);
             result["description"] = HtmlToText(game.Description);
-            result["developers"] = Names(game.Developers);
             result["publishers"] = Names(game.Publishers);
             result["features"] = Names(game.Features);
             result["categories"] = Names(game.Categories);
-            result["series"] = Names(game.Series);
             result["releaseDate"] = FormatReleaseDate(game.ReleaseDate);
             result["criticScore"] = game.CriticScore;
             result["communityScore"] = game.CommunityScore;

@@ -210,6 +210,12 @@
     pause: '<svg class="state-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'
   };
 
+  // small inline icons (TV fonts lack these symbols)
+  PW.ICON_CLOCK =
+    '<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></svg>';
+  PW.ICON_TROPHY =
+    '<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a5 5 0 0 0 4.4 4.96A5 5 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5 5 0 0 0 3.6-2.94A5 5 0 0 0 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.82A3 3 0 0 1 5 8zm14 0a3 3 0 0 1-2 2.82V7h2v1z"/></svg>';
+
   /** Title as the game's logo when Extra Metadata Loader has one. While the logo loads its
       space stays empty (no flash of the name); the name only shows if there is no logo or
       it fails to load. */
@@ -348,14 +354,26 @@
       return '<button class="pill focusable' + (act === active ? ' active' : '') + '" data-act="' + act + '">' + esc(t(label)) + '</button>';
     }
     function iconButton(act, label, icon) {
-      return '<button class="icon-btn focusable" data-act="' + act + '" aria-label="' + esc(t(label)) + '">' + icon + '</button>';
+      // round icon; the name slides out while it has the focus
+      return (
+        '<button class="icon-btn focusable" data-act="' +
+        act +
+        '" aria-label="' +
+        esc(t(label)) +
+        '">' +
+        icon +
+        '<span class="icon-label">' +
+        esc(t(label)) +
+        '</span></button>'
+      );
     }
     return (
       '<header class="topbar">' +
-      // search and settings first, on the left (where the focus usually is)
+      // settings, sync and search first, on the left, then Home and Library
       '<div class="topbar-start">' +
-      iconButton('search', 'home.search', SEARCH_ICON) +
       iconButton('settings', 'home.settings', SETTINGS_ICON) +
+      iconButton('refresh', 'home.refresh', REFRESH_ICON) +
+      iconButton('search', 'home.search', SEARCH_ICON) +
       '</div>' +
       '<nav class="topnav">' +
       tab('home', 'home.home') +
@@ -368,7 +386,6 @@
       '<div class="clock">' +
       esc(PW.App.clockText()) +
       '</div>' +
-      iconButton('refresh', 'home.refresh', REFRESH_ICON) +
       '</div>' +
       '</header>'
     );

@@ -44,7 +44,10 @@ const games = Array.from({ length: 64 }, (_, i) => {
     playtime: played ? Math.floor(rnd() * 200 * 3600) : 0,
     playCount: played ? Math.floor(rnd() * 80) : 0,
     completionStatus: pick(statuses),
-    releaseYear: 1998 + Math.floor(rnd() * 28)
+    releaseYear: 1998 + Math.floor(rnd() * 28),
+    series: i % 4 === 0 ? ['Saga ' + words1[i % 3]] : [],
+    developers: ['Estúdio ' + (i % 5)],
+    tags: []
   };
 });
 games.forEach((g) => (g.sortName = g.name));
@@ -184,12 +187,41 @@ const server = http.createServer(async (req, res) => {
     const items = games.map(({ hue, ...g }) => g);
     return json(res, 200, { total: items.length, items });
   }
-  const m = p.match(/^\/api\/games\/([0-9a-f-]{36})(?:\/(cover|background|icon|launch))?$/);
+  const m = p.match(/^\/api\/games\/([0-9a-f-]{36})(?:\/(cover|background|icon|launch|favorite|extras|achievements|screenshots))?$/);
   const game = m && games.find((g) => g.id === m[1]);
   if (!game) return json(res, 404, { error: 'game_not_found', message: 'Jogo não encontrado.' });
   if (!m[2]) {
     const { hue, ...rest } = detail(game);
     return json(res, 200, rest);
+  }
+  if (m[2] === 'favorite' && req.method === 'POST') {
+    const body = await readBody(req);
+    game.favorite = typeof body.favorite === 'boolean' ? body.favorite : !game.favorite;
+    publish('libraryUpdated', {});
+    return json(res, 200, { ok: true, favorite: game.favorite });
+  }
+  if (m[2] === 'extras') {
+    const played = game.playtime > 0;
+    return json(res, 200, {
+      howLongToBeat: { main: 8 * 3600, extra: 14 * 3600, completionist: 30 * 3600 },
+      activity: played
+        ? { sessions: 12, lastTwoWeeksSeconds: 7200, recent: Array.from({ length: 8 }, (_, k) => ({ date: new Date(now - k * 3 * 86400000).toISOString(), seconds: 1800 + k * 600 })) }
+        : null,
+      achievements: { unlocked: 7, total: 20, recent: [] },
+      music: false,
+      screenshots: true
+    });
+  }
+  if (m[2] === 'achievements') {
+    const items = Array.from({ length: 20 }, (_, k) => ({
+      name: 'Conquista ' + (k + 1), description: 'Faça a coisa número ' + (k + 1), hidden: k === 19,
+      icon: null, percent: 50 - k * 2, unlocked: k < 7, unlockedAt: null
+    }));
+    return json(res, 200, { items });
+  }
+  if (m[2] === 'screenshots') {
+    const shot = (k) => 'http://' + req.headers.host + '/api/games/' + game.id + '/background?token=' + token + '&k=' + k;
+    return json(res, 200, { items: [0, 1, 2].map((k) => ({ thumb: shot(k), full: shot(k) })) });
   }
   if (m[2] === 'launch' && req.method === 'POST') {
     const action = game.installed ? 'start' : 'install';

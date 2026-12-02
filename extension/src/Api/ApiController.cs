@@ -50,6 +50,11 @@ namespace PlayniteWebOS.Api
             public string deviceName { get; set; }
         }
 
+        private class FavoriteBody
+        {
+            public bool? favorite { get; set; }
+        }
+
         private class PairConfirmBody
         {
             public string requestId { get; set; }
@@ -240,6 +245,19 @@ namespace PlayniteWebOS.Api
                     case "launch":
                         RequireMethod(request, "POST");
                         return Launch(game);
+                    case "favorite":
+                        // POST {favorite: true|false} (no body: toggle)
+                        RequireMethod(request, "POST");
+                        var wanted = request.ReadJson<FavoriteBody>()?.favorite;
+                        api.MainView.UIDispatcher.Invoke(() =>
+                        {
+                            game.Favorite = wanted ?? !game.Favorite;
+                            api.Database.Games.Update(game);
+                        });
+                        return HttpResponse.Json(new { ok = true, favorite = game.Favorite });
+                    case "achievements":
+                        RequireMethod(request, "GET");
+                        return HttpResponse.Json(new { items = pluginData.AchievementList(game.Id) });
                 }
             }
 

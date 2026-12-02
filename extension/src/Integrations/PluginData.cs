@@ -187,7 +187,7 @@ namespace PlayniteWebOS.Integrations
             {
                 sessions = sessions.Count,
                 lastTwoWeeksSeconds = sessions.Where(s => s.DateSession.Value.ToUniversalTime() > since).Sum(s => s.ElapsedSeconds),
-                recent = sessions.Take(5).Select(s => new { date = s.DateSession.Value, seconds = s.ElapsedSeconds }).ToList()
+                recent = sessions.Take(20).Select(s => new { date = s.DateSession.Value, seconds = s.ElapsedSeconds }).ToList()
             };
         }
 
@@ -235,6 +235,47 @@ namespace PlayniteWebOS.Integrations
                     }).ToList()
                 };
             }
+        }
+
+        /// <summary>
+        /// Every achievement of the game for the current user: unlocked ones first (newest first),
+        /// then locked ones (most common first). Hidden locked ones come without a description.
+        /// </summary>
+        public List<object> AchievementList(Guid gameId)
+        {
+            Locate();
+            var list = new List<object>();
+            if (achievementsDb == null)
+            {
+                return list;
+            }
+
+            using (var db = new WinSqlite(achievementsDb))
+            {
+                var rows = db.Query(
+                    "SELECT d.DisplayName, d.Description, d.UnlockedIconPath, d.LockedIconPath, d.GlobalPercentUnlocked, d.Hidden, a.Unlocked, a.UnlockTimeUtc " +
+                    "FROM UserAchievements a JOIN AchievementDefinitions d ON d.Id = a.AchievementDefinitionId " +
+                    "JOIN UserGameProgress p ON p.Id = a.UserGameProgressId JOIN Games g ON g.Id = p.GameId " +
+                    "JOIN Users u ON u.Id = p.UserId AND u.IsCurrentUser = 1 " +
+                    "WHERE g.PlayniteGameId = ?1 COLLATE NOCASE " +
+                    "ORDER BY a.Unlocked DESC, a.UnlockTimeUtc DESC, d.GlobalPercentUnlocked DESC LIMIT 1000", gameId.ToString());
+                foreach (var r in rows)
+                {
+                    var unlocked = Convert.ToInt32(r[6] ?? 0) == 1;
+                    var hidden = Convert.ToInt32(r[5] ?? 0) == 1;
+                    list.Add(new
+                    {
+                        name = r[0] as string,
+                        description = !unlocked && hidden ? null : r[1] as string,
+                        hidden = !unlocked && hidden,
+                        icon = (unlocked ? r[2] as string : (r[3] as string ?? r[2] as string)),
+                        percent = r[4] is double pct ? (double?)Math.Round(pct, 1) : null,
+                        unlocked,
+                        unlockedAt = unlocked ? r[7] as string : null
+                    });
+                }
+            }
+            return list;
         }
 
         /// <summary>Full path of an achievement icon, only if it is inside the achievements folder.</summary>
