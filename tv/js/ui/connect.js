@@ -7,6 +7,7 @@
   var t = PW.t;
   var Nav = PW.Nav;
   var Screens = PW.Screens;
+  var RESCAN_MS = 20000; // search again while the connect screen is up
   var ui = PW.ui;
   var bindActions = ui.bindActions;
   var cardHtml = ui.cardHtml;
@@ -113,8 +114,14 @@
     if (this.scanning) return;
     this.scanning = true;
     this.statusText.textContent = t('connect.searching');
+    var saved = PW.store.get('server', null);
     var onFound = function (server) {
       self.addServer(server);
+      // The PC this TV is paired with (same name, maybe a new address): go straight in.
+      if (saved && saved.token && server.name === saved.name && !self.autoConnecting && Screens.current() === self) {
+        self.autoConnecting = true;
+        self.connect(server);
+      }
     };
     // Outside the TV (browser testing) the PC is this machine.
     var hosts = PW.Platform.isWebOS ? [] : [location.hostname || '127.0.0.1'];
@@ -134,7 +141,16 @@
       .then(function () {
         self.statusText.textContent = Object.keys(self.found).length ? t('connect.pick') : t('connect.none');
         self.scanning = false;
+        // Keep looking while this screen is up: the PC may still be starting (Windows, Playnite).
+        clearTimeout(self.rescanTimer);
+        self.rescanTimer = setTimeout(function () {
+          if (Screens.current() === self && !self.autoConnecting) self.scan();
+        }, RESCAN_MS);
       });
+  };
+
+  ConnectScreen.prototype.destroy = function () {
+    clearTimeout(this.rescanTimer);
   };
 
   ConnectScreen.prototype.connect = function (server) {
@@ -163,6 +179,7 @@
         Screens.push(new PairScreen(app, server));
       })
       .catch(function (error) {
+        self.autoConnecting = false;
         self.statusText.textContent = '';
         self.errorText.textContent = PW.errorText(error);
       });

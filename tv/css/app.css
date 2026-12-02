@@ -2207,3 +2207,85 @@ body {
   object-fit: contain;
   margin-right: 18px;
 }
+
+/* ---------------------------------------- top bar: search + settings on the left */
+
+.topbar-start {
+  display: flex;
+  align-items: center;
+}
+
+.topbar-start > * + * {
+  margin-left: 16px;
+}
+
+.topbar > .topnav {
+  margin-left: 32px;
+}
+
+/* ------------------------------------ game page: clickable synopsis + full description */
+
+.detail-synopsis {
+  display: block;
+  -webkit-line-clamp: initial;
+  overflow: visible;
+  text-align: left;
+  font: inherit;
+  color: #d5d8e0;
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 14px;
+}
+
+button.detail-synopsis {
+  margin-left: -18px;
+  padding: 12px 18px;
+  max-width: 1036px;
+  transition: background 0.12s ease;
+}
+
+.synopsis-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 26px;
+  line-height: 1.45;
+}
+
+.synopsis-more {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+button.detail-synopsis.focused {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.description-card {
+  width: 1300px;
+  max-width: 1300px;
+}
+
+.description-view {
+  max-height: 640px;
+  overflow: hidden;
+}
+
+.description-text {
+  font-size: 28px;
+  line-height: 1.6;
+  color: #d5d8e0;
+  white-space: pre-line;
+  transition: transform 0.2s ease;
+}
+
+.description-hint {
+  margin-top: 28px;
+  font-size: 22px;
+}

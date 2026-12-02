@@ -352,6 +352,11 @@
     }
     return (
       '<header class="topbar">' +
+      // search and settings first, on the left (where the focus usually is)
+      '<div class="topbar-start">' +
+      iconButton('search', 'home.search', SEARCH_ICON) +
+      iconButton('settings', 'home.settings', SETTINGS_ICON) +
+      '</div>' +
       '<nav class="topnav">' +
       tab('home', 'home.home') +
       tab('library', 'home.library') +
@@ -363,9 +368,7 @@
       '<div class="clock">' +
       esc(PW.App.clockText()) +
       '</div>' +
-      iconButton('search', 'home.search', SEARCH_ICON) +
       iconButton('refresh', 'home.refresh', REFRESH_ICON) +
-      iconButton('settings', 'home.settings', SETTINGS_ICON) +
       '</div>' +
       '</header>'
     );

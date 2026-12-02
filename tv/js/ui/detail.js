@@ -236,9 +236,14 @@
         })
         .join('') +
       '</div>' +
-      '<p class="detail-synopsis">' +
-      esc(description) +
-      '</p>' +
+      // the only description on the page: a few lines here, OK opens all of it
+      (game.description && !partial
+        ? '<button class="detail-synopsis focusable" data-act="description"><span class="synopsis-text">' +
+          esc(description) +
+          '</span><span class="synopsis-more">' +
+          esc(t('detail.readMore')) +
+          '</span></button>'
+        : '<p class="detail-synopsis"><span class="synopsis-text">' + esc(description) + '</span></p>') +
       '<div class="actions">' +
       actions +
       '</div>' +
@@ -262,9 +267,6 @@
             .join('') +
           '</div>'
         : '') +
-      '<p class="about-description">' +
-      esc(description) +
-      '</p>' +
       (people.length ? '<div class="people">' + people.join('<span class="sep"></span>') + '</div>' : '') +
       '</div></section>' +
       this.extraSectionsHtml(game) +
@@ -412,6 +414,9 @@
         })
       );
     },
+    description: function () {
+      Screens.push(new DescriptionScreen(this.game));
+    },
     shot: function (node) {
       Screens.push(new ScreenshotScreen(this.screenshots, Number(node.getAttribute('data-index'))));
     },
@@ -456,6 +461,46 @@
     }
     if (keyCode === Keys.ENTER || keyCode === Keys.UP || keyCode === Keys.DOWN) return true;
     return false;
+  };
+
+  /* ------------------------------------------------------------ description */
+
+  /** The whole description over the game page: Up/Down scroll it, OK or Back close it. */
+  function DescriptionScreen(game) {
+    this.overlay = true;
+    this.offset = 0;
+    this.el = el(
+      'div',
+      'screen dialog description-dialog',
+      '<div class="dialog-card description-card"><h2>' +
+        esc(game.name) +
+        '</h2><div class="description-view"><div class="description-text">' +
+        esc(game.description) +
+        '</div></div><div class="description-hint muted">' +
+        esc(t('detail.descriptionHint')) +
+        '</div></div>'
+    );
+  }
+
+  DescriptionScreen.prototype.scroll = function (step) {
+    var view = this.el.querySelector('.description-view');
+    var text = this.el.querySelector('.description-text');
+    var max = Math.max(0, text.offsetHeight - view.clientHeight);
+    this.offset = Math.max(0, Math.min(max, this.offset + step));
+    text.style.transform = 'translateY(' + -this.offset + 'px)';
+  };
+
+  DescriptionScreen.prototype.onKey = function (keyCode) {
+    var Keys = PW.Keys;
+    if (keyCode === Keys.UP || keyCode === Keys.DOWN) {
+      this.scroll(keyCode === Keys.DOWN ? 160 : -160);
+      return true;
+    }
+    if (keyCode === Keys.ENTER) {
+      Screens.pop();
+      return true;
+    }
+    return keyCode === Keys.LEFT || keyCode === Keys.RIGHT;
   };
 
   PW.DetailScreen = DetailScreen;
