@@ -264,7 +264,7 @@ tv-service/service.js      background service (Node, runs on the TV)
 
 ## About AI use
 
-CouchNite was written with the help of an AI coding assistant (Claude). I'm a developer with 20 years of experience: I direct the design, review the changes and test every release on my own LG TV and Playnite setup. Bug reports and pull requests are welcome.
+CouchNite was written with the help of an AI coding assistant. However, I have more than 20 years of experience with software development. I direct the design, review the changes and test every release on my own LG TV and Playnite setup. Bug reports and pull requests are welcome.
 
 ## Support
 
