@@ -94,6 +94,10 @@
       'trailer.restart': 'Start over',
       'source.local': 'Local',
       'library.allSources': 'All libraries',
+      'library.platform': 'Platform',
+      'library.allPlatforms': 'All platforms',
+      'library.genre': 'Genre',
+      'library.allGenres': 'All genres',
 
       'mode.hdmi': 'Switch to {input}',
       'mode.hdmiUnset': 'Switch to the PC input',
@@ -382,6 +386,10 @@
       'trailer.restart': 'Começar do início',
       'source.local': 'Local',
       'library.allSources': 'Todas as bibliotecas',
+      'library.platform': 'Plataforma',
+      'library.allPlatforms': 'Todas as plataformas',
+      'library.genre': 'Gênero',
+      'library.allGenres': 'Todos os gêneros',
 
       'mode.hdmi': 'Trocar para {input}',
       'mode.hdmiUnset': 'Trocar para a entrada do PC',

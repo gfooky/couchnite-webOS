@@ -1,4 +1,4 @@
-/* Library screen: grid of every game with status and store filters. */
+/* Library screen: grid of every game with status, platform, genre and store filters. */
 (function () {
   'use strict';
   var PW = window.PW;
@@ -40,16 +40,48 @@
     return true;
   }
 
+  /* Platform and genre: picked from a list (there can be dozens). null = any. */
+  var PICKS = {
+    platform: { field: 'platforms', label: 'library.platform', any: 'library.allPlatforms' },
+    genre: { field: 'genres', label: 'library.genre', any: 'library.allGenres' }
+  };
+
+  var CHEVRON =
+    '<svg class="chip-chevron" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg>';
+
+  function hasValue(game, field, value) {
+    var list = game[field];
+    return !!list && list.indexOf(value) >= 0;
+  }
+
+  /** Every value of a field across the games, with how many games have it, by name. */
+  function valuesOf(games, field, lang) {
+    var counts = {};
+    games.forEach(function (g) {
+      (g[field] || []).forEach(function (v) {
+        if (v) counts[v] = (counts[v] || 0) + 1;
+      });
+    });
+    return Object.keys(counts)
+      .sort(function (a, b) {
+        return a.localeCompare(b, lang, { sensitivity: 'base' });
+      })
+      .map(function (v) {
+        return { value: v, count: counts[v] };
+      });
+  }
+
   function LibraryScreen(app, filter, source) {
     this.app = app;
     this.filter = filter || 'all';
     this.source = source || 'all';
+    this.picked = { platform: null, genre: null };
     this.el = el(
       'div',
       'screen library',
       topbarHtml(this.filter === 'favorite' ? 'favorites' : 'library') +
         '<div class="library-filters">' +
-        '<div class="filter-line"><div class="chips status-chips"></div><div class="total muted"></div></div>' +
+        '<div class="filter-line"><div class="chips status-chips"></div><div class="chips pick-chips"></div><div class="total muted"></div></div>' +
         '<div class="chips source-chips"></div>' +
         '</div>' +
         '<div class="grid scroll-y" data-scroll-pad="60"><div class="scroll-inner grid-inner"></div></div>'
@@ -92,6 +124,34 @@
       this.render();
       Nav.focus(this.el.querySelector('.chip[data-filter="' + this.filter + '"]'));
     },
+    pick: function (node) {
+      var self = this;
+      var kind = node.getAttribute('data-pick');
+      var def = PICKS[kind];
+      var lang = PW.i18n.current() === 'pt' ? 'pt-BR' : 'en';
+      // counts follow every other filter, so a choice never leads to an empty grid
+      var others = this.app.games.filter(function (g) {
+        return self.passes(g, kind);
+      });
+      var current = this.picked[kind];
+      var options = [{ value: '', label: t(def.any) + ' · ' + others.length, current: !current }].concat(
+        valuesOf(others, def.field, lang).map(function (v) {
+          return { value: v.value, label: v.value + ' · ' + v.count, current: v.value === current };
+        })
+      );
+      Screens.push(
+        new PW.DialogScreen({
+          title: t(def.label),
+          options: options,
+          onChoose: function (value) {
+            if (value === null) return; // Back: nothing changes
+            self.picked[kind] = value || null;
+            self.render();
+            Nav.focus(self.el.querySelector('.chip[data-pick="' + kind + '"]'));
+          }
+        })
+      );
+    },
     source: function (node) {
       this.source = node.getAttribute('data-source');
       this.render();
@@ -121,6 +181,16 @@
     );
   }
 
+  /** Whether a game passes every filter, except the one named by skip ('status', 'source', 'platform', 'genre'). */
+  LibraryScreen.prototype.passes = function (game, skip) {
+    if (skip !== 'status' && !matchesFilter(game, this.filter)) return false;
+    if (skip !== 'source' && this.source !== 'all' && sourceOf(game) !== this.source) return false;
+    for (var kind in PICKS) {
+      if (skip !== kind && this.picked[kind] && !hasValue(game, PICKS[kind].field, this.picked[kind])) return false;
+    }
+    return true;
+  };
+
   /** Changes the status filter (the Library and Favorites tabs use it too). */
   LibraryScreen.prototype.setFilter = function (filter, source) {
     this.filter = filter;
@@ -138,13 +208,33 @@
     }
     var games = this.app.games;
     var self = this;
-    // The two filter rows combine: each row's counts already apply the other row's choice.
+    // a picked platform/genre that no game has any more (library changed) is dropped
+    Object.keys(PICKS).forEach(function (kind) {
+      var value = self.picked[kind];
+      if (value && !games.some(function (g) { return hasValue(g, PICKS[kind].field, value); })) self.picked[kind] = null;
+    });
+    // All filters combine: each row's counts already apply the other rows' choices.
     var inSource = games.filter(function (g) {
-      return self.source === 'all' || sourceOf(g) === self.source;
+      return self.passes(g, 'status');
     });
     var inStatus = games.filter(function (g) {
-      return matchesFilter(g, self.filter);
+      return self.passes(g, 'source');
     });
+    this.el.querySelector('.pick-chips').innerHTML = Object.keys(PICKS)
+      .map(function (kind) {
+        var value = self.picked[kind];
+        return (
+          '<button class="chip pick-chip focusable' +
+          (value ? ' active' : '') +
+          '" data-act="pick" data-pick="' +
+          kind +
+          '">' +
+          esc(value || t(PICKS[kind].label)) +
+          CHEVRON +
+          '</button>'
+        );
+      })
+      .join('');
     this.el.querySelector('.status-chips').innerHTML = FILTERS.map(function (f) {
       var count = inSource.filter(function (g) {
         return matchesFilter(g, f.id);
@@ -153,6 +243,7 @@
     }).join('');
     var sources = sourcesOf(games);
     if (this.source !== 'all' && !sources.some(function (s) { return s.source === self.source; })) this.source = 'all';
+    // libraries left without games under the other filters still show (count 0), so the row stays put
     this.el.querySelector('.source-chips').innerHTML =
       chipHtml('source', 'source', 'all', t('library.allSources'), inStatus.length, this.source === 'all') +
       sources
@@ -164,9 +255,9 @@
         })
         .join('');
     var lang = PW.i18n.current() === 'pt' ? 'pt-BR' : 'en';
-    var list = inSource
+    var list = games
       .filter(function (g) {
-        return matchesFilter(g, self.filter);
+        return self.passes(g);
       })
       .sort(function (a, b) {
         var by = app.settings.librarySort;
