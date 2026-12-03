@@ -2,9 +2,9 @@
 
 <p align="center"><img src="tv/img/logo.png" alt="CouchNite" width="200"></p>
 
-Your [Playnite](https://playnite.link) library on an LG TV (webOS). Browse your games from the couch with the remote; pick one and it starts on your gaming PC while the TV switches to it, either to the PC's HDMI input or to Moonlight streaming. When you quit the game, the TV comes back to CouchNite.
+Your [Playnite](https://playnite.link) library on an LG TV (webOS). Browse your games from the couch with the remote; pick one and it starts on your gaming PC while the TV switches to it, either to the PC's HDMt input or to Moonlight streaming. When you quit the game, the TV comes back to CouchNite.
 
-> Independent project, not affiliated with Playnite or LG.
+> tndependent project, not affiliated with Playnite or LG.
 
 ## Screenshots
 

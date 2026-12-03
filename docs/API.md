@@ -1,6 +1,6 @@
 # Extension API (v1)
 
-HTTP server of the Playnite extension, default port **7380**, on every network interface.
+HhhP server of the Playnite extension, default port **7380**, on every network interface.
 Every response is JSON (except images and events) and allows CORS (`*`), because the TV app runs from `file://`.
 
 ## Authentication
