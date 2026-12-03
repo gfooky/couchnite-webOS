@@ -1,13 +1,25 @@
 # CouchNite
 
-<p align="center"><img src="branding/couchnite-original.jpg" alt="CouchNite" width="280"></p>
+<p align="center"><img src="tv/img/logo.png" alt="CouchNite" width="200"></p>
 
 Your [Playnite](https://playnite.link) library on an LG TV (webOS). Browse your games from the couch with the remote; pick one and it starts on your gaming PC while the TV switches to it, either to the PC's HDMI input or to Moonlight streaming. When you quit the game, the TV comes back to CouchNite.
 
 > Independent project, not affiliated with Playnite or LG.
 
+## Screenshots
+
+<p align="center"><img src="docs/screenshots/home.jpg" alt="Home: the last played game over its artwork, with rows of games below" width="100%"></p>
+
+| | |
+|---|---|
+| <img src="docs/screenshots/game.jpg" alt="Game page with Play, the play-with arrow and Favorite"> | <img src="docs/screenshots/play-with.jpg" alt="Play with menu: HDMI inputs, Moonlight or just open on PC"> |
+| **Game page**: Play goes where the last game went | **Play with…**: pick an HDMI input, Moonlight or just the PC |
+| <img src="docs/screenshots/library.jpg" alt="Library with search, status, platform, genre and store filters"> | <img src="docs/screenshots/settings.jpg" alt="Settings, Playing section"> |
+| **Library**: search plus status, platform, genre and store filters | **Settings** |
+
 ## Contents
 
+- [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Features](#features)
 - [Requirements](#requirements)
@@ -20,7 +32,6 @@ Your [Playnite](https://playnite.link) library on an LG TV (webOS). Browse your 
 - [Settings](#settings)
 - [Development](#development)
 - [Troubleshooting](#troubleshooting)
-- [Project status](#project-status)
 
 ## How it works
 
@@ -247,11 +258,3 @@ tv-service/service.js      background service (Node, runs on the TV)
 | No trailers or logos | Extra Metadata Loader must have downloaded them in Playnite; Steam games fall back to the Steam trailer. |
 | The TV's screensaver covers CouchNite's | Needs the Homebrew Channel install, which elevates the background service. |
 | Developer Mode app stopped working | Developer Mode expired; renew it in the LG app and reinstall. |
-
-## Project status
-
-Version 0.6: in daily use on an LG TV with Homebrew Channel. Still to do:
-
-- [ ] Open Moonlight already connected to the right PC/game.
-- [x] Platform and genre filters in the Library.
-- [ ] Test on real TVs across webOS versions.
