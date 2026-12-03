@@ -166,6 +166,8 @@ The **Play** button goes where the last game went. The arrow next to it lists ev
 | Moonlight | Starts the game on the PC and opens the Moonlight app on the TV, already streaming: it connects to this PC and starts its **Desktop** app (or another Sunshine/Apollo app chosen in *Settings → Playing → Moonlight opens*). The PC must be paired in Moonlight first. The TV service reads the PC from Moonlight's own files, so this needs the Homebrew Channel install; otherwise Moonlight opens on its home screen. The Moonlight app ID is configurable (default `com.limelight.webos`). |
 | Only start on the PC | Just starts the game. |
 
+With **Game artwork on the PC** (*Settings → Playing*, on by default), a game started from the TV opens a full-screen window with its artwork on the PC, behind the game. The TV then never shows the Windows desktop: not while the game loads (between a splash and the game), not after it closes. It goes away when the TV is back on CouchNite, 20 s after the game stops, or with Esc or a click on the PC.
+
 The PC's HDMI input is detected by the TV (an input named "PC", or the only one connected), or asked the first time. Before switching, the app waits for Playnite to report that the game started, with a time limit (45 s by default). If a launcher is waiting for you (an update, a login), the TV switches anyway so you can deal with it on the PC.
 
 Games that aren't installed show **Install on PC** instead of Play, which starts the install on the PC.

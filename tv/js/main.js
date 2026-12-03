@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.11';
+  PW.VERSION = '0.6.12';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -18,6 +18,7 @@
     performance: false, // no animations and no trailer previews, for slower TVs
     language: 'auto', // auto (TV language) | en | pt
     waitForGame: 45, // seconds to wait for the game to open before switching inputs (0 = no wait)
+    pcBackdrop: true, // the PC shows the game's artwork, not its desktop, before and after the game
     splashNow: true, // Splash Plus on the PC: switch right away, its splash shows while the game loads
     returnOnExit: true, // the TV comes back to CouchNite when the game closes (background service)
     wakeOnLan: true, // wake the PC with a magic packet when it doesn't answer
@@ -257,8 +258,10 @@
     rememberFeatures: function (info) {
       var features = (info && info.features) || {};
       var splash = !!features.splashPlus;
-      if (!this.server || this.server.splashPlus === splash) return;
+      var backdrop = !!features.backdrop;
+      if (!this.server || (this.server.splashPlus === splash && this.server.backdrop === backdrop)) return;
       this.server.splashPlus = splash;
+      this.server.backdrop = backdrop;
       PW.store.set('server', this.server);
     },
 
@@ -750,8 +753,10 @@
       var self = this;
       this.busy = true;
       this.showOverlay(t(game.installed ? 'play.opening' : 'play.installing'), game.name);
+      var backdrop = game.installed && mode !== 'none' && !!this.settings.pcBackdrop && !!(this.server && this.server.backdrop);
+      if (backdrop) this.backdropShown = true;
       this.api
-        .launch(game.id)
+        .launch(game.id, { backdrop: backdrop })
         .then(function (result) {
           if (result.action === 'install') {
             self.setOverlayText(t('play.installStarted'));
@@ -871,6 +876,13 @@
         if (app) params.host_app_id = app.id; // without one Moonlight opens on the PC's app list
         return params;
       });
+    },
+
+    /** Back on CouchNite: the PC can drop the game's artwork (it keeps it while the game runs). */
+    hideBackdrop: function () {
+      if (!this.backdropShown || !this.api) return;
+      this.backdropShown = false;
+      this.api.request('POST', '/api/backdrop/hide').catch(function () {});
     },
 
     /** Asks the background service to bring the app back when this game closes. */
@@ -1056,6 +1068,7 @@
       }
       // Back in the app (by itself or brought back): nothing left to watch.
       App.disarmReturn();
+      App.hideBackdrop();
       if (screen && screen.onResume) screen.onResume();
       if (hiddenAt && Date.now() - hiddenAt > 15000 && App.api && App.server && App.server.token) App.reloadLibrary(false);
     });

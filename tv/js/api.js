@@ -95,8 +95,9 @@
   Api.prototype.game = function (id) {
     return this.request('GET', '/api/games/' + encodeURIComponent(id));
   };
-  Api.prototype.launch = function (id) {
-    return this.request('POST', '/api/games/' + encodeURIComponent(id) + '/launch', {}, 20000);
+  /** options.backdrop: the PC shows the game's artwork instead of its desktop around the game. */
+  Api.prototype.launch = function (id, options) {
+    return this.request('POST', '/api/games/' + encodeURIComponent(id) + '/launch', options || {}, 20000);
   };
   Api.prototype.status = function () {
     return this.request('GET', '/api/status');

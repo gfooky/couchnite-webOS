@@ -96,6 +96,7 @@ namespace PlayniteWebOS
                 return;
             }
 
+            controller.Backdrop.GameStarted(args.Game.Id);
             controller.Running[args.Game.Id] = new RunningGame { Id = args.Game.Id, Name = args.Game.Name, StartedAt = DateTime.Now };
             events.Publish("gameStarted", new { id = args.Game.Id, name = args.Game.Name });
         }
@@ -108,7 +109,13 @@ namespace PlayniteWebOS
             }
 
             controller.Running.TryRemove(args.Game.Id, out _);
+            controller.Backdrop.GameStopped(args.Game.Id);
             events.Publish("gameStopped", new { id = args.Game.Id, name = args.Game.Name, elapsedSeconds = args.ElapsedSeconds });
+        }
+
+        public override void OnGameStartupCancelled(OnGameStartupCancelledEventArgs args)
+        {
+            controller?.Backdrop.Hide();
         }
 
         public override void OnGameInstalled(OnGameInstalledEventArgs args)

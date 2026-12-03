@@ -34,6 +34,9 @@ namespace PlayniteWebOS.Api
 
         public ConcurrentDictionary<Guid, RunningGame> Running { get; } = new ConcurrentDictionary<Guid, RunningGame>();
 
+        /// <summary>The game's artwork behind the game on the PC (games started from the TV).</summary>
+        public Backdrop Backdrop { get; }
+
         public ApiController(IPlayniteAPI api, PairingManager pairing, EventHub events, ImageService images, ExtraMetadata extras, string version)
         {
             this.api = api;
@@ -44,12 +47,18 @@ namespace PlayniteWebOS.Api
             this.version = version;
             libraryIcons = new LibraryIcons(api);
             splashPlus = new SplashPlus(api);
+            Backdrop = new Backdrop(api, extras);
             pluginData = new PluginData(api, System.IO.Path.Combine(images.CacheDir, "..", "extensions"));
         }
 
         private class PairRequestBody
         {
             public string deviceName { get; set; }
+        }
+
+        private class LaunchBody
+        {
+            public bool? backdrop { get; set; }
         }
 
         private class FavoriteBody
@@ -161,6 +170,11 @@ namespace PlayniteWebOS.Api
                             .Select(r => new { id = r.Id, name = r.Name, startedAt = r.StartedAt })
                             .ToList()
                     });
+                case "backdrop":
+                    // POST /api/backdrop/hide: the TV is back on CouchNite
+                    RequireMethod(request, "POST");
+                    Backdrop.TvReturned();
+                    return HttpResponse.Json(new { ok = true });
                 case "events":
                     RequireMethod(request, "GET");
                     events.Attach(request.Client, request.Stream);
@@ -186,7 +200,7 @@ namespace PlayniteWebOS.Api
 
                 // Only paired TVs learn the network card, for Wake-on-LAN.
                 wake = device != null ? NetworkInfo.WakeTargets(request.LocalAddress) : null,
-                features = new { launch = true, install = true, events = true, imageResize = true, logos = true, trailers = true, sourceIcons = true, splashPlus = splashPlus.Installed }
+                features = new { launch = true, install = true, events = true, imageResize = true, logos = true, trailers = true, sourceIcons = true, splashPlus = splashPlus.Installed, backdrop = true }
             });
         }
 
@@ -272,8 +286,9 @@ namespace PlayniteWebOS.Api
                         var file = segments[3] == "trailer" ? ExtraMetadata.Trailer : ExtraMetadata.Microtrailer;
                         return VideoService.Serve(extras.PathFor(game.Id, file), request.Header("Range"));
                     case "launch":
+                        // POST {backdrop: true}: cover the PC desktop with the game's artwork around the game
                         RequireMethod(request, "POST");
-                        return Launch(game);
+                        return Launch(game, request.ReadJson<LaunchBody>()?.backdrop == true);
                     case "favorite":
                         // POST {favorite: true|false} (no body: toggle)
                         RequireMethod(request, "POST");
@@ -349,7 +364,7 @@ namespace PlayniteWebOS.Api
             });
         }
 
-        private HttpResponse Launch(Game game)
+        private HttpResponse Launch(Game game, bool backdrop)
         {
             if (game.IsRunning || game.IsLaunching)
             {
@@ -359,6 +374,11 @@ namespace PlayniteWebOS.Api
             var action = game.IsInstalled ? "start" : "install";
             // a splash will cover the PC screen while the game loads: the TV can switch right away
             var splash = game.IsInstalled && splashPlus.WillShow(game);
+            if (backdrop && game.IsInstalled)
+            {
+                Backdrop.Show(game); // before the game (and any splash) so they open on top of it
+            }
+
             api.MainView.UIDispatcher.Invoke(() =>
             {
                 if (game.IsInstalled)

@@ -118,6 +118,7 @@
     performance: { type: 'toggle' },
     returnOnExit: { type: 'toggle' },
     splashNow: { type: 'toggle' },
+    pcBackdrop: { type: 'toggle' },
     wakeOnLan: { type: 'toggle' },
     detailMusic: { type: 'toggle' },
     homeTrailers: { type: 'toggle' },
@@ -226,6 +227,7 @@
           option('mode', 'settings.mode', 'settings.modeHint') +
           row('hdmi', t('settings.hdmi'), esc(s.pcInput ? s.pcInput.label : t('settings.hdmiAuto')), t('settings.hdmiHint'), '', true) +
           option('waitForGame', 'settings.wait', 'settings.waitHint') +
+          (app.server && app.server.backdrop ? option('pcBackdrop', 'settings.pcBackdrop', 'settings.pcBackdropHint') : '') +
           (app.server && app.server.splashPlus ? option('splashNow', 'settings.splashNow', 'settings.splashNowHint') : '') +
           option('returnOnExit', 'settings.returnOnExit', 'settings.returnOnExitHint') +
           row('moonlightApp', t('settings.moonlightApp'), esc(s.moonlightApp || t('settings.moonlightHome')), t('settings.moonlightAppHint'), '', true) +
