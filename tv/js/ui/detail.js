@@ -192,7 +192,8 @@
     actions += button(
       'favorite',
       (game.favorite ? HEART_FULL : HEART) + esc(t(game.favorite ? 'detail.favorited' : 'detail.favorite')),
-      t(game.favorite ? 'detail.unfavoriteHint' : 'detail.favoriteHint')
+      t(game.favorite ? 'detail.unfavoriteHint' : 'detail.favoriteHint'),
+      game.favorite ? ' is-favorite' : ''
     );
     var steamTrailer = !game.trailer && (game.steam || (this.extras && this.extras.steamTrailer));
     if (game.trailer || steamTrailer) actions += button('trailer', ICONS.trailer + esc(t('detail.trailer')), steamTrailer ? 'Steam' : null);
@@ -212,8 +213,7 @@
       // first screen: who/what, the description and the buttons, over the artwork
       '<section class="detail-hero">' +
       '<div class="hero-kicker">' +
-      esc(t(game.installed ? 'game.installed' : 'game.notInstalled')) +
-      (game.favorite ? ' · ' + esc(t('game.favorite')) : '') +
+      esc(this.kickerText(game)) +
       '</div>' +
       titleHtml(app, game, 'detail-title', 900) +
       '<div class="hero-meta">' +
@@ -241,6 +241,33 @@
     if (track) ui.preloadTrack(track, null, 40);
     var icons = this.el.querySelectorAll('.detail-panel img[data-src]');
     for (var i = 0; i < icons.length; i++) ui.loadImage(icons[i]);
+  };
+
+  DetailScreen.prototype.kickerText = function (game) {
+    return t(game.installed ? 'game.installed' : 'game.notInstalled') + (game.favorite ? ' · ' + t('game.favorite') : '');
+  };
+
+  /**
+   * Favorite changed: swap only the button's heart and text and the line above the title, so
+   * the page (logo, artwork, focus) stays as it is. `animate` plays the heart pop.
+   */
+  DetailScreen.prototype.showFavorite = function (animate) {
+    var game = this.game;
+    var kicker = this.el.querySelector('.hero-kicker');
+    if (kicker) kicker.textContent = this.kickerText(game);
+    var node = this.el.querySelector('[data-act="favorite"]');
+    if (!node) return;
+    node.querySelector('span').innerHTML = (game.favorite ? HEART_FULL : HEART) + esc(t(game.favorite ? 'detail.favorited' : 'detail.favorite'));
+    node.querySelector('small').textContent = t(game.favorite ? 'detail.unfavoriteHint' : 'detail.favoriteHint');
+    node.classList.toggle('is-favorite', !!game.favorite);
+    if (!animate) return;
+    node.classList.remove('fav-pop', 'fav-drop');
+    void node.offsetWidth; // restart the animation
+    node.classList.add(game.favorite ? 'fav-pop' : 'fav-drop');
+    clearTimeout(this.favTimer);
+    this.favTimer = setTimeout(function () {
+      node.classList.remove('fav-pop', 'fav-drop');
+    }, 900);
   };
 
   /** Three lines of description and "More": OK opens all of it (with cover and credits) on top. */
@@ -586,18 +613,29 @@
       var app = this.app;
       var game = this.game;
       var wanted = !game.favorite;
+      if (this.favoriteBusy) return;
+      this.favoriteBusy = true;
+      // show it right away; the PC's answer only corrects it if it disagrees
+      game.favorite = wanted;
+      this.showFavorite(true);
       app.api
         .request('POST', '/api/games/' + encodeURIComponent(game.id) + '/favorite', { favorite: wanted })
         .then(function (result) {
           var value = result && typeof result.favorite === 'boolean' ? result.favorite : wanted;
-          game.favorite = value;
+          self.favoriteBusy = false;
+          if (game.favorite !== value) {
+            game.favorite = value;
+            self.showFavorite(false);
+          }
           var summary = app.gameById(game.id);
           if (summary) summary.favorite = value;
           app.toast(t(value ? 'toast.favorited' : 'toast.unfavorited', { name: game.name }));
-          self.rerender();
           app.reloadLibrary(false); // the Favorites row
         })
         .catch(function (error) {
+          self.favoriteBusy = false;
+          game.favorite = !wanted;
+          self.showFavorite(false);
           app.handleError(error);
         });
     },
@@ -613,15 +651,22 @@
     noop: function () {}
   });
 
+  /** The library reloaded: redraw only when something shown here changed (a full redraw blinks the logo). */
   DetailScreen.prototype.refresh = function () {
     var fresh = this.app.gameById(this.game.id);
     if (!fresh) return;
     var merged = {};
+    var changed = [];
     var key;
     for (key in this.game) merged[key] = this.game[key];
-    for (key in fresh) merged[key] = fresh[key];
+    for (key in fresh) {
+      if (JSON.stringify(fresh[key]) !== JSON.stringify(this.game[key])) changed.push(key);
+      merged[key] = fresh[key];
+    }
     this.game = merged;
-    this.rerender();
+    if (!changed.length) return;
+    if (changed.length === 1 && changed[0] === 'favorite') this.showFavorite(false);
+    else this.rerender();
   };
 
   /* ------------------------------------------------------------ description */
