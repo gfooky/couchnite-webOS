@@ -1,4 +1,5 @@
-/* Library screen: grid of every game with status, platform, genre and store filters. */
+/* Library screen: grid of every game, with search (type with the remote; the TV keyboard opens on
+   the field) and status, platform, genre and store filters, all combined. */
 (function () {
   'use strict';
   var PW = window.PW;
@@ -71,6 +72,29 @@
       });
   }
 
+  var SEARCH_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>';
+
+  /** "Pokémon" -> "pokemon", so accents and case never matter. */
+  function fold(text) {
+    var s = String(text || '').toLowerCase();
+    if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return s;
+  }
+
+  /** Higher is better; 0 = no match. Name matches beat genre/store/platform/tag matches. */
+  function score(game, query) {
+    var name = fold(game.name);
+    if (name.indexOf(query) === 0) return 100;
+    if (name.indexOf(' ' + query) >= 0) return 80;
+    if (name.indexOf(query) >= 0) return 60;
+    var others = [game.source].concat(game.genres || [], game.tags || [], game.platforms || []);
+    for (var i = 0; i < others.length; i++) {
+      if (fold(others[i]).indexOf(query) >= 0) return 20;
+    }
+    return 0;
+  }
+
   function LibraryScreen(app, filter, source) {
     this.app = app;
     this.filter = filter || 'all';
@@ -81,13 +105,29 @@
       'screen library',
       topbarHtml(this.filter === 'favorite' ? 'favorites' : 'library') +
         '<div class="library-filters">' +
-        '<div class="filter-line"><div class="chips status-chips"></div><div class="chips pick-chips"></div><div class="total muted"></div></div>' +
-        '<div class="chips source-chips"></div>' +
+        '<div class="filter-line">' +
+        '<label class="lib-search">' +
+        SEARCH_ICON +
+        '<input class="field search-field focusable" data-submit="firstResult" type="text" spellcheck="false" autocomplete="off" placeholder="' +
+        esc(t('search.placeholder')) +
+        '"></label>' +
+        '<div class="chips status-chips"></div><div class="chips pick-chips"></div></div>' +
+        '<div class="filter-line source-line"><div class="chips source-chips"></div><div class="total muted"></div></div>' +
         '</div>' +
         '<div class="grid scroll-y" data-scroll-pad="60"><div class="scroll-inner grid-inner"></div></div>'
     );
     this.grid = this.el.querySelector('.grid');
     this.gridInner = this.el.querySelector('.grid-inner');
+    this.input = this.el.querySelector('.search-field');
+    this.query = '';
+    this.scores = {};
+    var self = this;
+    this.input.addEventListener('input', function () {
+      clearTimeout(self.typingTimer);
+      self.typingTimer = setTimeout(function () {
+        self.setQuery(self.input.value);
+      }, 200);
+    });
     bindActions(this);
     this.render();
   }
@@ -118,6 +158,12 @@
     },
     open: function (node) {
       this.app.openDetail(node.getAttribute('data-id'));
+    },
+    search: function () {
+      this.focusSearch();
+    },
+    firstResult: function () {
+      this.focusIndex(0);
     },
     filter: function (node) {
       this.filter = node.getAttribute('data-filter');
@@ -183,11 +229,45 @@
 
   /** Whether a game passes every filter, except the one named by skip ('status', 'source', 'platform', 'genre'). */
   LibraryScreen.prototype.passes = function (game, skip) {
+    if (this.query && !this.scores[game.id]) return false;
     if (skip !== 'status' && !matchesFilter(game, this.filter)) return false;
     if (skip !== 'source' && this.source !== 'all' && sourceOf(game) !== this.source) return false;
     for (var kind in PICKS) {
       if (skip !== kind && this.picked[kind] && !hasValue(game, PICKS[kind].field, this.picked[kind])) return false;
     }
+    return true;
+  };
+
+  /** Narrows the grid to games matching the text (empty = no search). */
+  LibraryScreen.prototype.setQuery = function (text) {
+    var query = fold(String(text || '').trim());
+    if (query === this.query) return;
+    this.query = query;
+    var scores = {};
+    if (query) {
+      this.app.games.forEach(function (g) {
+        var s = score(g, query);
+        if (s) scores[g.id] = s;
+      });
+    }
+    this.scores = scores;
+    this.render();
+  };
+
+  /** Puts the focus on the search field (the TV keyboard opens). */
+  LibraryScreen.prototype.focusSearch = function () {
+    Nav.focus(this.input);
+  };
+
+  /* Back: from the results of a search, to the field; on the field, clears the text; then leaves. */
+  LibraryScreen.prototype.onBack = function () {
+    if (!this.query) return false;
+    if (Nav.current !== this.input) {
+      this.focusSearch();
+      return true;
+    }
+    this.input.value = '';
+    this.setQuery('');
     return true;
   };
 
@@ -260,6 +340,8 @@
         return self.passes(g);
       })
       .sort(function (a, b) {
+        // while searching, the best matches come first
+        if (self.query && self.scores[a.id] !== self.scores[b.id]) return self.scores[b.id] - self.scores[a.id];
         var by = app.settings.librarySort;
         if (by === 'lastActivity' || by === 'added') {
           var x = a[by] || '';
@@ -278,7 +360,8 @@
     this.list = list;
     this.built = {};
     this.lastIndex = 0;
-    this.gridInner.innerHTML = list.length ? '' : '<div class="empty">' + esc(t('library.empty')) + '</div>';
+    var emptyText = this.query ? t('search.none', { q: this.input.value.trim() }) : t('library.empty');
+    this.gridInner.innerHTML = list.length ? '' : '<div class="empty">' + esc(emptyText) + '</div>';
     this.gridInner.style.height = list.length ? GRID_TOP + Math.ceil(list.length / COLUMNS) * ROW_STEP + GRID_BOTTOM + 'px' : '';
     Nav.resetScroll(this.grid);
     this.renderWindow(0);
@@ -363,6 +446,12 @@
   };
 
   LibraryScreen.prototype.refresh = function () {
+    // the library changed: score the games again
+    if (this.query) {
+      var query = this.query;
+      this.query = '';
+      this.setQuery(query);
+    }
     var focusedId = Nav.current && Nav.current.getAttribute('data-id');
     var inGrid = Nav.current && Nav.current.hasAttribute('data-index');
     this.render();
@@ -377,14 +466,19 @@
   LibraryScreen.prototype.onShow = function () {
     var self = this;
     var target = this.lastFocus;
+    var toSearch = this.searchOnShow;
+    this.searchOnShow = false;
     setTimeout(function () {
       if (Screens.current() !== self) return; // another screen opened meanwhile
-      if (target && self.el.contains(target)) Nav.focus(target);
+      if (toSearch) self.focusSearch();
+      else if (target && self.el.contains(target)) Nav.focus(target);
       else if (!self.focusIndex(self.lastIndex || 0)) Nav.focusFirst(self.el.querySelector('.status-chips .chip.active'));
     }, 0);
   };
 
-  LibraryScreen.prototype.destroy = function () {};
+  LibraryScreen.prototype.destroy = function () {
+    clearTimeout(this.typingTimer);
+  };
 
   PW.LibraryScreen = LibraryScreen;
 })();

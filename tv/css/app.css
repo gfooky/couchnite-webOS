@@ -1304,8 +1304,8 @@ input {
 }
 
 .pick-chips {
-  margin-left: 40px;
-  padding-left: 40px;
+  margin-left: 28px;
+  padding-left: 28px;
   border-left: 2px solid var(--line);
 }
 
@@ -1853,66 +1853,31 @@ body {
   color: var(--danger);
 }
 
-/* ------------------------------------------------------------------- search */
+/* ----------------------------------------------------- library search field */
 
-.search .topbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-}
-
-.search-head {
-  position: absolute;
-  top: 130px;
-  left: 96px;
-  right: 96px;
-}
-
-.search-box {
+.lib-search {
   display: flex;
   align-items: center;
-  width: 1100px;
-  max-width: 100%;
+  flex: none;
+  margin-right: 28px;
 }
 
-.search-box svg {
-  width: 44px;
-  height: 44px;
-  margin-right: 20px;
+.lib-search svg {
+  width: 34px;
+  height: 34px;
+  margin-right: 12px;
   color: var(--muted);
   flex: none;
 }
 
-.search-field {
-  flex: 1;
-  height: 84px;
-  font-size: 36px;
-}
-
-.search-status {
-  margin-top: 18px;
-  font-size: 24px;
-  min-height: 32px;
-}
-
-.search-results {
-  position: absolute;
-  top: 320px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  overflow: hidden;
-}
-
-.search-results .scroll-inner {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 16px 60px 80px 96px;
-}
-
-.search-results .card {
-  margin: 0 36px 36px 0;
+.lib-search .search-field {
+  width: 360px;
+  min-width: 0;
+  padding: 0 20px;
+  height: 56px;
+  font-size: 26px;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 /* ------------------------------------------------ game page (v0.4): hero + sections */
@@ -2700,4 +2665,35 @@ button.tile.open {
 /* the current thumbnail grows: room for it at both ends of the strip */
 .shot-track {
   padding: 0 16px;
+}
+
+/* library filter line: search + status + platform/genre + total on one line */
+.filter-line .chip {
+  white-space: nowrap;
+  padding: 0 20px;
+}
+
+.filter-line .chips > * + * {
+  margin-left: 10px;
+}
+
+.filter-line .total {
+  white-space: nowrap;
+  padding-left: 20px;
+}
+
+.library-filters .source-line {
+  margin-top: 16px;
+  align-items: flex-start;
+}
+
+.library-filters .source-line .source-chips {
+  margin-top: 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pick-chip {
+  max-width: 300px;
 }

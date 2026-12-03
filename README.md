@@ -57,6 +57,7 @@ The TV and the PC talk over the local network only. Nothing goes to the internet
 
 **Library**
 - A grid of every game, sorted by name, last played, date added or time played.
+- **Search** at the top of the Library: type with the remote (the TV keyboard opens) and the grid narrows as you type, best matches first. It matches name, genre, library, platform and tags, ignoring case and accents, and combines with the filters below. The search icon in the top bar opens the Library with the field ready; Back goes from the results to the field, then clears it.
 - Filters that combine: status (All, Installed, Favorites, Not installed), **platform**, **genre** and library. Platform and genre open a list with a game count for each value; every count already applies the other filters, so a choice never leads to an empty grid.
 
 **Game page**
@@ -65,8 +66,6 @@ The TV and the PC talk over the local network only. Nothing goes to the internet
 - Cards you can open: **Time played** against HowLongToBeat (main story, main + extras, completionist), **Last played** with recent sessions, and **Achievements** with the full list.
 - A row of related games (same series, developer, genres and tags) at the bottom.
 - The game's music plays on its page when UniPlaySong has it.
-
-**Search**: type with the remote (the TV keyboard opens); results update as you type. It matches name, genre, library, platform and tags, ignoring case and accents.
 
 **Screensaver**: an artwork slideshow after a chosen idle time, with time played and achievements for each game. OK opens the game's page.
 

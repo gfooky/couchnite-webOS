@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.5';
+  PW.VERSION = '0.6.6';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -49,7 +49,7 @@
       Screens.init(document.getElementById('app'));
       PW.Trailer.init(document.getElementById('stage'));
       this.settings = Object.assign({}, DEFAULT_SETTINGS, PW.store.get('settings', {}));
-      // before 0.6.5 the screensaver took a single group ('all' = whole library)
+      // before 0.6.6 the screensaver took a single group ('all' = whole library)
       var ss = this.settings.screensaverSource;
       if (!Array.isArray(ss)) this.settings.screensaverSource = ss && ss !== 'all' ? [ss] : [];
       PW.i18n.setLanguage(this.settings.language);
@@ -573,9 +573,16 @@
       if (game) Screens.push(new PW.DetailScreen(this, game));
     },
 
+    /** Search lives in the Library: open it (or stay in it) with the focus on the search field. */
     openSearch: function () {
-      if (Screens.current() instanceof PW.SearchScreen) return;
-      Screens.push(new PW.SearchScreen(this));
+      var current = Screens.current();
+      if (current instanceof PW.LibraryScreen) {
+        current.focusSearch();
+        return;
+      }
+      var library = new PW.LibraryScreen(this, 'all', 'all');
+      library.searchOnShow = true;
+      Screens.push(library);
     },
 
     openLibrary: function (filter, source) {
