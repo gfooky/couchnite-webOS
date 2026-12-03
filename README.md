@@ -265,4 +265,4 @@ tv-service/service.js      background service (Node, runs on the TV)
 
 If CouchNite is useful to you, you can support it on Ko-fi (it's also where my music lives):
 
-<a href="https://ko-fi.com/guilhermef"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support on Ko-fi"></a>
+<a href="https://ko-fi.com/C0C02463I" target="_blank"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com"></a>
