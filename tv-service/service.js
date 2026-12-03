@@ -6,6 +6,8 @@
  *        CouchNite app back. The web app can't do this itself: in the background it's frozen.
  * disarm {}   stop watching (the user came back on their own).
  * wake   {mac, broadcast, ip}   sends Wake-on-LAN magic packets (the web app can't send UDP).
+ * moonlight {macs, name, ip}   this PC as Moonlight knows it and its Sunshine apps, so the
+ *        app can open Moonlight straight into a stream (see moonlight.js).
  * status {}   what the service is doing, for debugging.
  *
  * Written for old Node (webOS 4 ships Node 0.12): var, callbacks, no arrow functions.
@@ -16,6 +18,7 @@ var http = require('http');
 var urlLib = require('url');
 var dgram = require('dgram');
 var Service = require('webos-service');
+var moonlight = require('./moonlight');
 
 var SERVICE_ID = 'com.playnitewebos.app.service';
 var APP_ID = 'com.playnitewebos.app';
@@ -342,6 +345,19 @@ service.register(
     updateAlive();
   }
 );
+
+service.register('moonlight', function (message) {
+  moonlight.target(message.payload || {}, function (error, result) {
+    if (error) {
+      log('moonlight: ' + error.message);
+      message.respond({ returnValue: false, errorText: error.message });
+      return;
+    }
+    if (result.appsError) log('moonlight apps: ' + result.appsError);
+    result.returnValue = true;
+    message.respond(result);
+  });
+});
 
 service.register('status', function (message) {
   message.respond({

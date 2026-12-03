@@ -1,6 +1,6 @@
 {
   "name": "com.playnitewebos.app.service",
-  "version": "0.6.9",
+  "version": "0.6.10",
   "description": "CouchNite background service: return to the app when a game closes, Wake-on-LAN.",
   "main": "service.js"
 }

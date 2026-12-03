@@ -7,12 +7,13 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.9';
+  PW.VERSION = '0.6.10';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
     pcInput: null, // {port, label, appId}: detected or chosen the first time you play
     moonlightAppId: 'com.limelight.webos',
+    moonlightApp: 'Desktop', // the Sunshine app Moonlight opens straight into; '' = Moonlight's own home
     homeTrailers: true,
     performance: false, // no animations and no trailer previews, for slower TVs
     language: 'auto', // auto (TV language) | en | pt
@@ -790,9 +791,10 @@
       }
       // Arm the return before switching: once the app is in the background it may be frozen.
       var armed = game ? this.armReturn(game, appId) : Promise.resolve();
-      return armed
-        .then(function () {
-          return PW.Platform.launchApp(appId);
+      var params = mode === 'moonlight' ? this.moonlightParams() : Promise.resolve({});
+      return Promise.all([armed, params])
+        .then(function (ready) {
+          return PW.Platform.launchApp(appId, ready[1]);
         })
         .then(
           function () {
@@ -805,6 +807,56 @@
             self.hideOverlay(4500);
           }
         );
+    },
+
+    /**
+     * This PC as Moonlight knows it, and its Sunshine apps: {hostUuid, hostName, apps:[{id, title}]}.
+     * Read by the background service from Moonlight's own files (needs it elevated). Null when unknown.
+     */
+    moonlightInfo: function () {
+      var server = this.server || {};
+      var ip = null;
+      try {
+        ip = new URL(server.url).hostname;
+      } catch (e) {
+        /* no url */
+      }
+      var ask = PW.Platform.service('moonlight', {
+        macs: (server.wake || []).map(function (w) {
+          return w.mac;
+        }),
+        name: server.name || '',
+        ip: ip
+      });
+      var timeout = new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve(null);
+        }, 6000);
+      });
+      return Promise.race([ask, timeout]).catch(function (error) {
+        console.warn('moonlight info unavailable', error);
+        return null;
+      });
+    },
+
+    /** Launch params that take Moonlight straight into the chosen app of this PC ({} = its home). */
+    moonlightParams: function () {
+      var wanted = this.settings.moonlightApp;
+      if (!wanted) return Promise.resolve({});
+      return this.moonlightInfo().then(function (info) {
+        if (!info || !info.hostUuid) return {};
+        var params = { host_uuid: info.hostUuid };
+        var apps = info.apps || [];
+        var app =
+          apps.filter(function (a) {
+            return a.title === wanted;
+          })[0] ||
+          apps.filter(function (a) {
+            return a.title === 'Desktop';
+          })[0];
+        if (app) params.host_app_id = app.id; // without one Moonlight opens on the PC's app list
+        return params;
+      });
     },
 
     /** Asks the background service to bring the app back when this game closes. */

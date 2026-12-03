@@ -228,6 +228,7 @@
           option('waitForGame', 'settings.wait', 'settings.waitHint') +
           (app.server && app.server.splashPlus ? option('splashNow', 'settings.splashNow', 'settings.splashNowHint') : '') +
           option('returnOnExit', 'settings.returnOnExit', 'settings.returnOnExitHint') +
+          row('moonlightApp', t('settings.moonlightApp'), esc(s.moonlightApp || t('settings.moonlightHome')), t('settings.moonlightAppHint'), '', true) +
           '<div class="setting input-row"><span class="setting-label">' +
           esc(t('settings.moonlight')) +
           '<small>' +
@@ -441,6 +442,39 @@
       var app = this.app;
       PW.Parental.unlock(app, function () {
         Screens.push(new PW.ParentalScreen(app));
+      });
+    },
+    /* Which app of the PC Moonlight opens straight into: the PC's Sunshine apps, read on the TV. */
+    moonlightApp: function () {
+      var self = this;
+      var app = this.app;
+      app.moonlightInfo().then(function (info) {
+        var apps = (info && info.apps) || [];
+        if (!info || !info.hostUuid) {
+          app.toast(t('settings.moonlightAppUnavailable'));
+          return;
+        }
+        var titles = apps.map(function (a) {
+          return a.title;
+        });
+        // keep the saved choice listed even if the PC is offline right now
+        if (app.settings.moonlightApp && titles.indexOf(app.settings.moonlightApp) < 0) titles.push(app.settings.moonlightApp);
+        var options = titles.map(function (title) {
+          return { value: title, label: title, current: title === app.settings.moonlightApp };
+        });
+        options.push({ value: '-', label: t('settings.moonlightHome'), current: !app.settings.moonlightApp });
+        Screens.push(
+          new PW.DialogScreen({
+            title: t('settings.moonlightApp'),
+            options: options,
+            onChoose: function (value) {
+              if (value === null) return;
+              app.settings.moonlightApp = value === '-' ? '' : value;
+              app.saveSettings();
+              self.refocus('[data-act="moonlightApp"]');
+            }
+          })
+        );
       });
     },
     saveMoonlight: function () {

@@ -163,7 +163,7 @@ The **Play** button goes where the last game went. The arrow next to it lists ev
 | Mode | What happens |
 |---|---|
 | Switch to HDMI *n* | Starts the game on the PC and switches the TV to the PC's HDMI input. |
-| Moonlight | Starts the game on the PC and opens the Moonlight app on the TV (the app ID is configurable; default `com.limelight.webos`). |
+| Moonlight | Starts the game on the PC and opens the Moonlight app on the TV, already streaming: it connects to this PC and starts its **Desktop** app (or another Sunshine/Apollo app chosen in *Settings → Playing → Moonlight opens*). The PC must be paired in Moonlight first. The TV service reads the PC from Moonlight's own files, so this needs the Homebrew Channel install; otherwise Moonlight opens on its home screen. The Moonlight app ID is configurable (default `com.limelight.webos`). |
 | Only start on the PC | Just starts the game. |
 
 The PC's HDMI input is detected by the TV (an input named "PC", or the only one connected), or asked the first time. Before switching, the app waits for Playnite to report that the game started, with a time limit (45 s by default). If a launcher is waiting for you (an update, a login), the TV switches anyway so you can deal with it on the PC.
