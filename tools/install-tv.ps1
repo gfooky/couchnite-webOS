@@ -1,8 +1,11 @@
 # Packages the TV app, installs it on a TV with Homebrew Channel (root SSH) and launches it.
 # Run tools/authorize-tv-key.ps1 once first, so no password is needed.
 #   powershell -ExecutionPolicy Bypass -File tools/install-tv.ps1 -Tv 192.168.2.109
+# With a downloaded release instead of building it:
+#   powershell -ExecutionPolicy Bypass -File tools/install-tv.ps1 -Tv 192.168.2.109 -Ipk com.playnitewebos.app_0.6.9_all.ipk
 param(
     [Parameter(Mandatory = $true)][string]$Tv,
+    [string]$Ipk, # an already built package (e.g. from the Releases page); skips packaging
     [switch]$NoLaunch
 )
 $ErrorActionPreference = 'Stop'
@@ -10,21 +13,27 @@ $root = Split-Path -Parent $PSScriptRoot
 $appInfo = Get-Content (Join-Path $root 'tv\appinfo.json') -Raw | ConvertFrom-Json
 $appId = $appInfo.id
 $ipkName = "${appId}_$($appInfo.version)_all.ipk"
-$ipk = Join-Path $root "dist\$ipkName"
+$package = Join-Path $root "dist\$ipkName"
 # accept-new: trust a TV at a new IP the first time (DHCP), still refuse a changed key
 $ssh = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'LogLevel=ERROR', '-o', 'StrictHostKeyChecking=accept-new')
 
+if ($Ipk) {
+    $package = (Resolve-Path $Ipk).Path # not $ipk: PowerShell names ignore case
+    $ipkName = Split-Path -Leaf $package
+}
+else {
 Push-Location $root
 try {
     # the app plus its background service (tv-service: return after a game, Wake-on-LAN)
     & npx ares-package tv tv-service -o dist | Out-Null
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $ipk)) { throw 'Packaging failed.' }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $package)) { throw 'Packaging failed.' }
 }
 finally {
     Pop-Location
 }
+}
 
-& scp @ssh $ipk "root@${Tv}:/tmp/$ipkName"
+& scp @ssh $package "root@${Tv}:/tmp/$ipkName"
 if ($LASTEXITCODE -ne 0) { throw 'Could not copy the package to the TV (is the SSH key authorized?).' }
 
 # Same install service the LG developer tools use. It reports progress until "installed".
@@ -49,7 +58,7 @@ function Invoke-TvScript([string]$Script) {
 
 $result = Invoke-TvScript $remote
 if (-not ($result -match '"installed"')) { throw "Install failed: $result" }
-Write-Output "Installed $appId $($appInfo.version) on $Tv."
+Write-Output "Installed $ipkName on $Tv."
 
 # The background service holds off the TV's own screensaver, which needs system permissions:
 # Homebrew Channel's elevate-service runs it as root. Redone after every install.

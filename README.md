@@ -96,13 +96,11 @@ The TV and the PC talk over the local network only. Nothing goes to the internet
 
 ## Installing the Playnite extension
 
-Close Playnite, then run:
+Download `CouchNite_<version>.pext` from the [latest release](https://github.com/gfooky/couchnite-webOS/releases/latest) and double-click it (or drag it into Playnite). Playnite installs it and asks to restart.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File tools/install-extension.ps1
-```
+From the source code instead: close Playnite and run `powershell -ExecutionPolicy Bypass -File tools/install-extension.ps1` (builds the extension and copies it into Playnite's extensions folder), then start Playnite.
 
-The script builds the extension and copies it into Playnite's extensions folder. Start Playnite. The first time, Windows may ask whether Playnite can accept network connections: allow it on **private networks**.
+The first time, Windows may ask whether Playnite can accept network connections: allow it on **private networks**.
 
 If the TV can't find the PC, open the port manually (PowerShell as administrator):
 
@@ -116,6 +114,8 @@ In Playnite, *Menu → Extensions → CouchNite* shows the server address and th
 
 ## Installing the TV app
 
+The TV package, `com.playnitewebos.app_<version>_all.ipk`, is on the [latest release](https://github.com/gfooky/couchnite-webOS/releases/latest). The steps below install that file; to build it from the source instead, run `npm install` and leave out `-Ipk` (Homebrew Channel) or run `npm run package:tv` first (Developer Mode).
+
 ### With Homebrew Channel (rooted TV)
 
 1. In the Homebrew Channel settings, turn on **SSH Server**.
@@ -125,12 +125,13 @@ In Playnite, *Menu → Extensions → CouchNite* shows the server address and th
    powershell -ExecutionPolicy Bypass -File tools/authorize-tv-key.ps1 -Tv TV_IP
    ```
 
-3. To install or update (packages the app and its service, copies, installs, elevates the service and starts the app):
+3. To install or update (copies the package, installs it, elevates the service and starts the app):
 
    ```powershell
-   npm install
-   powershell -ExecutionPolicy Bypass -File tools/install-tv.ps1 -Tv TV_IP
+   powershell -ExecutionPolicy Bypass -File tools/install-tv.ps1 -Tv TV_IP -Ipk com.playnitewebos.app_<version>_all.ipk
    ```
+
+   The scripts are in this repository (`tools/`): download it as a ZIP or clone it.
 
 ### With Developer Mode
 
@@ -140,9 +141,10 @@ In Playnite, *Menu → Extensions → CouchNite* shows the server address and th
    ```powershell
    npm install
    npx ares-setup-device   # add the TV with the name "tv" (IP and passphrase come from the Developer Mode app)
-   npm run package:tv
-   npm run install:tv
+   npx ares-install -d tv com.playnitewebos.app_<version>_all.ipk
    ```
+
+   The webOS Dev Manager app can install the same `.ipk` without the command line.
 
 In Developer Mode the service can't be elevated, so the TV's own screensaver may still appear over CouchNite's.
 
@@ -224,6 +226,12 @@ npm run mock
 ```
 
 This starts [`tools/mock-server.mjs`](tools/mock-server.mjs), a fake extension with the same API and a made-up library, and serves the TV app at <http://localhost:7380/>. Use the arrow keys, Enter and Esc (= Back). The pairing code is printed in the terminal. Set `PORT` to use another port.
+
+### Releasing
+
+1. Bump the version in `package.json`, `tv/appinfo.json`, `tv/js/main.js` (`PW.VERSION`), `tv-service/package.json`, `extension/extension.yaml` and `extension/PlayniteWebOS.csproj`. The TV app and the extension always share one version number (the packaging script checks it).
+2. Check the packages locally: `powershell -ExecutionPolicy Bypass -File tools/package-release.ps1` writes the `.pext` and the `.ipk` to `dist/`.
+3. Push a tag: `git tag v0.6.9` then `git push origin v0.6.9`. The [release workflow](.github/workflows/release.yml) builds both files and publishes the release.
 
 ### Layout
 
