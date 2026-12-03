@@ -1,6 +1,6 @@
 # Extension API (v1)
 
-HhhP server of the Playnite extension, default port **7380**, on every network interface.
+HTTP server of the Playnite extension, default port **7380**, on every network interface.
 Every response is JSON (except images and events) and allows CORS (`*`), because the TV app runs from `file://`.
 
 ## Authentication
@@ -39,7 +39,7 @@ In the Playnite menu: *Extensions → CouchNite → Unpair all TVs*.
 | GET | `/api/games/{id}/logo` | The game's logo (from the Extra Metadata Loader extension). `?w=` scales down and keeps transparency (PNG). |
 | GET | `/api/games/{id}/trailer` <br> `/microtrailer` | MP4 video from Extra Metadata Loader. Supports `Range` (206 response), so the player can seek and start before the download ends. |
 | POST | `/api/games/{id}/launch` | Starts the game on the PC, or starts installing it when it isn't installed. Body (optional) `{backdrop: true}`: the PC shows the game's artwork full screen behind the game, so the TV never shows the Windows desktop around it. Response `{ok, action: "start" \| "install" \| "alreadyRunning", splash}`. `splash`: Splash Plus is installed and will show its splash for this game, so the TV can switch right away. |
-| POST | `/api/backdrop/hide` | The TV is back on CouchNite: the PC closes the artwork (kept while the game still runs; it also closes 20 s after the game stops). |
+| POST | `/api/backdrop/hide` | The TV is back on CouchNite: the PC closes the artwork 8 s later, once the TV no longer shows it (kept while the game still runs; it also closes 20 s after the game stops). |
 | GET | `/api/sources` | `{items:[{name, icon}]}`: libraries the games come from (Steam, Epic…). `icon` is the icon's version or `null`. |
 | GET | `/api/sources/icon?name=Steam&w=96` | The library's icon, taken from the library extension installed in Playnite (PNG with transparency). |
 | GET | `/api/status` | `{running:[{id, name, startedAt}]}` |
