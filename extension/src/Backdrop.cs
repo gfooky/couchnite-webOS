@@ -26,7 +26,7 @@ namespace PlayniteWebOS
         private const int NeverStartedMs = 180000;
         // The TV reports it is back as soon as CouchNite is in front, but the screen still shows
         // the PC for a few seconds (Moonlight closing its stream, the input switching).
-        private const int AfterReturnMs = 8000;
+        private const int AfterReturnMs = 8000; // when the TV doesn't say (older TV app)
 
         private static readonly ILogger logger = LogManager.GetLogger();
         private readonly IPlayniteAPI api;
@@ -85,11 +85,13 @@ namespace PlayniteWebOS
         }
 
         /// <summary>The TV is back on CouchNite. While the game still runs, keep it for its end.</summary>
-        public void TvReturned()
+        /// <param name="delaySeconds">how long to keep it (TV setting); null = the default</param>
+        public void TvReturned(int? delaySeconds)
         {
             if (!started || api.Database.Games.Get(gameId)?.IsRunning != true)
             {
-                timer.Change(AfterReturnMs, Timeout.Infinite);
+                var ms = delaySeconds.HasValue ? Math.Max(0, Math.Min(60, delaySeconds.Value)) * 1000 : AfterReturnMs;
+                timer.Change(ms, Timeout.Infinite);
             }
         }
 

@@ -56,6 +56,11 @@ namespace PlayniteWebOS.Api
             public string deviceName { get; set; }
         }
 
+        private class BackdropBody
+        {
+            public int? delay { get; set; }
+        }
+
         private class LaunchBody
         {
             public bool? backdrop { get; set; }
@@ -173,7 +178,7 @@ namespace PlayniteWebOS.Api
                 case "backdrop":
                     // POST /api/backdrop/hide: the TV is back on CouchNite
                     RequireMethod(request, "POST");
-                    Backdrop.TvReturned();
+                    Backdrop.TvReturned(request.ReadJson<BackdropBody>()?.delay);
                     return HttpResponse.Json(new { ok = true });
                 case "events":
                     RequireMethod(request, "GET");

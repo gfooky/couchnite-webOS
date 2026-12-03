@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.13';
+  PW.VERSION = '0.6.14';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -19,6 +19,7 @@
     language: 'auto', // auto (TV language) | en | pt
     waitForGame: 45, // seconds to wait for the game to open before switching inputs (0 = no wait)
     pcBackdrop: true, // the PC shows the game's artwork, not its desktop, before and after the game
+    backdropDelay: 8, // seconds the artwork stays on the PC after the TV is back (the screen lags behind)
     splashNow: true, // Splash Plus on the PC: switch right away, its splash shows while the game loads
     returnOnExit: true, // the TV comes back to CouchNite when the game closes (background service)
     wakeOnLan: true, // wake the PC with a magic packet when it doesn't answer
@@ -882,7 +883,7 @@
     hideBackdrop: function () {
       if (!this.backdropShown || !this.api) return;
       this.backdropShown = false;
-      this.api.request('POST', '/api/backdrop/hide').catch(function () {});
+      this.api.request('POST', '/api/backdrop/hide', { delay: Number(this.settings.backdropDelay) || 0 }).catch(function () {});
     },
 
     /** Asks the background service to bring the app back when this game closes. */
