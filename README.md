@@ -32,6 +32,7 @@ Your [Playnite](https://playnite.link) library on an LG TV (webOS). Browse your 
 - [Settings](#settings)
 - [Development](#development)
 - [Troubleshooting](#troubleshooting)
+- [About AI use](#about-ai-use)
 - [Support](#support)
 
 ## How it works
@@ -260,6 +261,10 @@ tv-service/service.js      background service (Node, runs on the TV)
 | No trailers or logos | Extra Metadata Loader must have downloaded them in Playnite; Steam games fall back to the Steam trailer. |
 | The TV's screensaver covers CouchNite's | Needs the Homebrew Channel install, which elevates the background service. |
 | Developer Mode app stopped working | Developer Mode expired; renew it in the LG app and reinstall. |
+
+## About AI use
+
+CouchNite was written with the help of an AI coding assistant (Claude). I'm a developer with 20 years of experience: I direct the design, review the changes and test every release on my own LG TV and Playnite setup. Bug reports and pull requests are welcome.
 
 ## Support
 
