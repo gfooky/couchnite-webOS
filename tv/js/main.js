@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.10';
+  PW.VERSION = '0.6.11';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -95,6 +95,7 @@
       var last = this.server;
       if (this.api) this.api.stopListening();
       PW.store.set('server', last ? { url: last.url, name: last.name } : null);
+      PW.store.set('moonlight', null); // the cached Moonlight host belongs to that PC
       this.server = null;
       this.api = null;
       this.games = [];
@@ -168,6 +169,7 @@
         .then(function (info) {
           self.rememberWake(info);
           self.rememberFeatures(info);
+          if (PW.Platform.isWebOS) self.moonlightInfo(); // fills the cache before the first Play
           // the TV's clock can be years off: measure "recent" against the PC's
           if (info && info.now) self.clockOffset = Date.parse(info.now) - Date.now();
           return self.loadLibrary();
@@ -833,10 +835,22 @@
           resolve(null);
         }, 6000);
       });
-      return Promise.race([ask, timeout]).catch(function (error) {
-        console.warn('moonlight info unavailable', error);
-        return null;
-      });
+      return Promise.race([ask, timeout])
+        .catch(function (error) {
+          console.warn('moonlight info unavailable', error);
+          return null;
+        })
+        .then(function (info) {
+          // The app list can fail at the worst moment (Sunshine busy starting the game):
+          // keep the last good one and use it then.
+          var cached = PW.store.get('moonlight');
+          if (info && info.hostUuid && info.apps && info.apps.length) {
+            PW.store.set('moonlight', { hostUuid: info.hostUuid, hostName: info.hostName, apps: info.apps });
+            return info;
+          }
+          if (cached && (!info || !info.hostUuid || info.hostUuid === cached.hostUuid)) return cached;
+          return info;
+        });
     },
 
     /** Launch params that take Moonlight straight into the chosen app of this PC ({} = its home). */

@@ -159,7 +159,19 @@ function target(pc, done) {
   if (!dir) return done(new Error('Moonlight hosts not readable (not installed, or the service is not elevated)'));
   var host = pickHost(parseHosts(readFile(path.join(dir, 'conf', 'hosts.ini'))), pc || {});
   if (!host) return done(new Error('this PC is not paired in Moonlight'));
-  listApps(dir, host, function (error, apps) {
+  // Sunshine sometimes refuses a request while a game is starting (TLS "internal error"): once more
+  function attempt(left, cb) {
+    listApps(dir, host, function (error, apps) {
+      if (error && left > 0) {
+        setTimeout(function () {
+          attempt(left - 1, cb);
+        }, 1200);
+        return;
+      }
+      cb(error, apps);
+    });
+  }
+  attempt(2, function (error, apps) {
     // the host alone is still useful: Moonlight opens on its app grid
     done(null, { hostUuid: host.uuid, hostName: host.hostname || '', apps: apps || [], appsError: error ? error.message : null });
   });
