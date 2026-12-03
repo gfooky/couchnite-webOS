@@ -22,6 +22,7 @@
   var HEART = '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35zM7.5 5C5.5 5 4 6.5 4 8.5c0 2.89 3.14 5.74 7.9 10.05l.1.1.1-.1C16.86 14.24 20 11.39 20 8.5 20 6.5 18.5 5 16.5 5c-1.54 0-3.04.99-3.57 2.36h-1.87C10.54 5.99 9.04 5 7.5 5z"/></svg>';
   var HEART_FULL = '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
   var IMAGES = '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 17V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2zM7 5h12v8.6l-3.3-3.3-4.2 4.2-2-2L7 15V5zm-4 2v14a2 2 0 0 0 2 2h14v-2H5V7H3zm7.5 1A1.5 1.5 0 1 0 9 9.5 1.5 1.5 0 0 0 10.5 8z"/></svg>';
+  var PLAY_ARROW = '<svg class="play-arrow" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>';
   var CHEVRON = '<svg class="tile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>';
 
   /* ------------------------------------------------------------------ music */
@@ -163,7 +164,6 @@
   DetailScreen.prototype.render = function (game, partial) {
     var app = this.app;
     var mode = app.settings.mode;
-    var altMode = mode === 'moonlight' ? 'hdmi' : 'moonlight';
     var background = app.api.imageUrl(game, 'background', 1280) || app.api.imageUrl(game, 'cover', 720);
 
     function button(act, label, hint, extra) {
@@ -179,12 +179,16 @@
         '</small></button>'
       );
     }
+    // Installed: Play goes where the last game went (input or Moonlight); the arrow picks another.
     var actions = game.installed
-      ? button('play', ICONS.play + esc(t('detail.play')), app.modeLabel(mode), ' primary" data-autofocus="1')
+      ? '<div class="play-split">' +
+        button('play', ICONS.play + esc(t('detail.play')), app.modeLabel(mode), ' primary play-main" data-autofocus="1') +
+        '<button class="btn big primary focusable play-more" data-act="playMenu" aria-label="' +
+        esc(t('detail.playWith')) +
+        '">' +
+        PLAY_ARROW +
+        '</button></div>'
       : button('play', ICONS.install + esc(t('detail.install')), t('detail.installHint'), ' primary" data-autofocus="1');
-    if (game.installed) {
-      actions += button('playAlt" data-mode="' + altMode, esc(t(altMode === 'moonlight' ? 'detail.viaMoonlight' : 'detail.viaHdmi')), app.modeLabel(altMode));
-    }
     actions += button(
       'favorite',
       (game.favorite ? HEART_FULL : HEART) + esc(t(game.favorite ? 'detail.favorited' : 'detail.favorite')),
@@ -537,8 +541,13 @@
     play: function () {
       this.app.play(this.game, this.app.settings.mode);
     },
-    playAlt: function (node) {
-      this.app.play(this.game, node.getAttribute('data-mode'));
+    playMenu: function () {
+      var self = this;
+      this.app.choosePlayTarget(this.game).then(function (mode) {
+        if (!mode) return;
+        self.rerender(); // the button now shows the new target
+        self.app.play(self.game, mode);
+      });
     },
     trailer: function () {
       var app = this.app;

@@ -146,6 +146,7 @@
     var self = this;
     var app = this.app;
     this.el.innerHTML =
+      ui.topbarHtml('') +
       '<aside class="settings-nav"><h1>' +
       esc(t('settings.title')) +
       '</h1>' +
@@ -293,7 +294,28 @@
 
   /* ------------------------------------------------------------------ actions */
 
-  SettingsScreen.prototype.actions = {
+  /* The top bar's places replace Settings instead of stacking on top of it. */
+  function leaveTo(open) {
+    return function () {
+      var app = this.app;
+      Screens.pop();
+      open(app);
+    };
+  }
+
+  SettingsScreen.prototype.actions = ui.withTopbarActions({
+    settings: function () {
+      Nav.focus(this.el.querySelector('.category.active'));
+    },
+    library: leaveTo(function (app) {
+      app.openLibrary('all', 'all');
+    }),
+    favorites: leaveTo(function (app) {
+      app.openLibrary('favorite', 'all');
+    }),
+    search: leaveTo(function (app) {
+      app.openSearch();
+    }),
     syncLibrary: function () {
       this.app.reloadLibrary(true);
     },
@@ -433,7 +455,7 @@
     unpair: function () {
       this.app.forgetServer();
     }
-  };
+  });
 
   /** Left from the options goes back to the category list (to the active category). */
   SettingsScreen.prototype.onKey = function (keyCode) {

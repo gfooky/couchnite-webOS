@@ -2697,3 +2697,77 @@ button.tile.open {
 .pick-chip {
   max-width: 300px;
 }
+
+/* ------------------------------------------ game page (0.6.7): Play + "play with" arrow */
+
+.play-split {
+  display: flex;
+  flex: none;
+  margin: 0 24px 16px 0;
+}
+
+.detail-hero .actions .play-split > .btn {
+  margin: 0;
+}
+
+.play-split .play-main {
+  border-radius: 20px 6px 6px 20px;
+}
+
+.play-split .play-more {
+  min-width: 0;
+  width: 84px;
+  padding: 0;
+  margin-left: 6px !important;
+  border-radius: 6px 20px 20px 6px;
+  align-items: center;
+  justify-content: center;
+}
+
+.play-arrow {
+  width: 44px;
+  height: 44px;
+}
+
+/* ---------------------------- choice lists: room for the focused (zoomed) option */
+
+.dialog-options {
+  margin: 0 -28px;
+}
+
+.dialog-options .scroll-inner {
+  padding: 10px 28px 4px;
+}
+
+/* ------------------------------------------------- settings (0.6.7): shared top bar */
+
+.settings-v2 .topbar {
+  z-index: 2;
+}
+
+.settings-v2 .settings-nav {
+  padding-top: 150px;
+}
+
+.settings-v2 .settings-nav h1 {
+  font-size: 48px;
+  margin-bottom: 28px;
+}
+
+.settings-v2 .settings-panel {
+  margin-top: 120px;
+  height: 960px;
+}
+
+.settings-v2 .settings-panel .scroll-inner {
+  padding-top: 74px;
+}
+
+/* the zoom of the focused half grows away from the other half */
+.play-split .play-main.focused {
+  transform-origin: right center;
+}
+
+.play-split .play-more.focused {
+  transform-origin: left center;
+}

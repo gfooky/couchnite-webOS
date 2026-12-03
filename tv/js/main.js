@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.6';
+  PW.VERSION = '0.6.7';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -654,6 +654,60 @@
           })
         );
       });
+    },
+
+    /**
+     * "Play with…": every HDMI input, Moonlight and "just open on PC", the current one marked.
+     * The pick becomes the default (settings.mode / pcInput). Resolves the mode, or null (Back).
+     */
+    choosePlayTarget: function () {
+      var self = this;
+      var settings = this.settings;
+      return PW.Platform.getInputs()
+        .catch(function () {
+          return null;
+        })
+        .then(function (inputs) {
+          var list =
+            inputs && inputs.length
+              ? inputs
+              : [1, 2, 3, 4].map(function (port) {
+                  return { port: port, label: 'HDMI ' + port, appId: 'com.webos.app.hdmi' + port, connected: true };
+                });
+          var options = list.map(function (input) {
+            var name = input.label === 'HDMI ' + input.port ? input.label : 'HDMI ' + input.port + ' · ' + input.label;
+            return {
+              value: 'hdmi:' + input.port,
+              label: name + (inputs && !input.connected ? ' — ' + t('hdmi.notConnected') : ''),
+              current: settings.mode === 'hdmi' && !!settings.pcInput && Number(settings.pcInput.port) === Number(input.port)
+            };
+          });
+          options.push({ value: 'moonlight', label: t('mode.moonlight'), current: settings.mode === 'moonlight' });
+          options.push({ value: 'none', label: t('mode.none'), current: settings.mode === 'none' });
+          return new Promise(function (resolve) {
+            Screens.push(
+              new PW.DialogScreen({
+                title: t('detail.playWith'),
+                options: options,
+                onChoose: function (value) {
+                  if (!value) return resolve(null);
+                  if (value.indexOf('hdmi:') === 0) {
+                    var port = Number(value.slice(5));
+                    var chosen = list.filter(function (input) {
+                      return Number(input.port) === port;
+                    })[0];
+                    self.savePcInput(chosen);
+                    settings.mode = 'hdmi';
+                  } else {
+                    settings.mode = value;
+                  }
+                  self.saveSettings();
+                  resolve(settings.mode);
+                }
+              })
+            );
+          });
+        });
     },
 
     savePcInput: function (input) {

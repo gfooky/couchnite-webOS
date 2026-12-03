@@ -61,7 +61,7 @@ The TV and the PC talk over the local network only. Nothing goes to the internet
 - Filters that combine: status (All, Installed, Favorites, Not installed), **platform**, **genre** and library. Platform and genre open a list with a game count for each value; every count already applies the other filters, so a choice never leads to an empty grid.
 
 **Game page**
-- Play, Play via Moonlight, Favorite (add/remove, saved in Playnite), Trailer and Screenshots buttons.
+- Play (with an arrow to pick the HDMI input, Moonlight or "just open on PC"), Favorite (add/remove, saved in Playnite), Trailer and Screenshots buttons.
 - The description opens in an overlay with the cover, genres, developer and publisher.
 - Cards you can open: **Time played** against HowLongToBeat (main story, main + extras, completionist), **Last played** with recent sessions, and **Achievements** with the full list.
 - A row of related games (same series, developer, genres and tags) at the bottom.
@@ -143,7 +143,7 @@ The TV keeps its token. If the PC's IP changes, the app finds it again by name w
 
 ## Play modes
 
-Choose in *Settings → Playing*:
+The **Play** button goes where the last game went. The arrow next to it lists every HDMI input, Moonlight and "just open on PC": the pick starts the game and becomes the new default. The same choice is in *Settings → Playing*:
 
 | Mode | What happens |
 |---|---|
