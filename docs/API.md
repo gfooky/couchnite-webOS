@@ -38,7 +38,7 @@ In the Playnite menu: *Extensions → CouchNite → Unpair all TVs*.
 | GET | `/api/games/{id}/cover` <br> `/background` <br> `/icon` | Image. `?w=400` scales down to that width (JPEG, cached on disk). Files over 400 KB are recompressed even without scaling. Without `w`: the original file. |
 | GET | `/api/games/{id}/logo` | The game's logo (from the Extra Metadata Loader extension). `?w=` scales down and keeps transparency (PNG). |
 | GET | `/api/games/{id}/trailer` <br> `/microtrailer` | MP4 video from Extra Metadata Loader. Supports `Range` (206 response), so the player can seek and start before the download ends. |
-| POST | `/api/games/{id}/launch` | Starts the game on the PC, or starts installing it when it isn't installed. Response `{ok, action: "start" \| "install" \| "alreadyRunning"}`. |
+| POST | `/api/games/{id}/launch` | Starts the game on the PC, or starts installing it when it isn't installed. Response `{ok, action: "start" \| "install" \| "alreadyRunning", splash}`. `splash`: Splash Plus is installed and will show its splash for this game, so the TV can switch right away. |
 | GET | `/api/sources` | `{items:[{name, icon}]}`: libraries the games come from (Steam, Epic…). `icon` is the icon's version or `null`. |
 | GET | `/api/sources/icon?name=Steam&w=96` | The library's icon, taken from the library extension installed in Playnite (PNG with transparency). |
 | GET | `/api/status` | `{running:[{id, name, startedAt}]}` |

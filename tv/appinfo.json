@@ -1,6 +1,6 @@
 {
   "id": "com.playnitewebos.app",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "vendor": "CouchNite",
   "type": "web",
   "main": "index.html",

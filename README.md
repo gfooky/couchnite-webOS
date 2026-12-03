@@ -32,6 +32,7 @@ Your [Playnite](https://playnite.link) library on an LG TV (webOS). Browse your 
 - [Settings](#settings)
 - [Development](#development)
 - [Troubleshooting](#troubleshooting)
+- [Support](#support)
 
 ## How it works
 
@@ -185,6 +186,7 @@ CouchNite reads data from these extensions when they are installed. It only read
 | **PlayniteAchievements** | Unlocked achievements, the full list with icons and rarity. |
 | **GameActivity** | Recent play sessions. |
 | **UniPlaySong** | The game's music on its page (can be turned off). |
+| **[Splash Plus](https://github.com/Ad1Bb/Splash-Plus)** | Shows the game's artwork on the PC while it loads. With it, the TV switches to the PC right away instead of waiting for the game (*Settings → Playing → Switch right away with Splash Plus*), so you watch the splash on the TV. Games excluded in Splash Plus keep the usual wait. |
 
 Library icons come from [Simple Icons](https://simpleicons.org) (CC0; see [tv/img/sources/CREDITS.md](tv/img/sources/CREDITS.md)).
 
@@ -203,7 +205,7 @@ There is a single video that follows you: the home preview keeps playing behind 
 
 | Category | Options |
 |---|---|
-| Playing | Play mode, PC HDMI input, wait for the game to open, come back when the game closes, Moonlight app ID, test switching |
+| Playing | Play mode, PC HDMI input, wait for the game to open, switch right away with Splash Plus (when installed), come back when the game closes, Moonlight app ID, test switching |
 | Look | Accent color, card size, card style (cover or artwork with logo), language, clock, screensaver time and images (one or more groups: favorites, installed, recently played), game music, performance mode (no animations or previews) |
 | Home screen | Which rows show and their order, trailer previews, preview sound, preview delay |
 | Library | Sync library, sort order, show hidden games |
@@ -258,3 +260,9 @@ tv-service/service.js      background service (Node, runs on the TV)
 | No trailers or logos | Extra Metadata Loader must have downloaded them in Playnite; Steam games fall back to the Steam trailer. |
 | The TV's screensaver covers CouchNite's | Needs the Homebrew Channel install, which elevates the background service. |
 | Developer Mode app stopped working | Developer Mode expired; renew it in the LG app and reinstall. |
+
+## Support
+
+If CouchNite is useful to you, you can support it on Ko-fi (it's also where my music lives):
+
+<a href="https://ko-fi.com/guilhermef"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support on Ko-fi"></a>

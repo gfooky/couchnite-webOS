@@ -29,6 +29,7 @@ namespace PlayniteWebOS.Api
         private readonly ExtraMetadata extras;
         private readonly LibraryIcons libraryIcons;
         private readonly PluginData pluginData;
+        private readonly SplashPlus splashPlus;
         private readonly string version;
 
         public ConcurrentDictionary<Guid, RunningGame> Running { get; } = new ConcurrentDictionary<Guid, RunningGame>();
@@ -42,6 +43,7 @@ namespace PlayniteWebOS.Api
             this.extras = extras;
             this.version = version;
             libraryIcons = new LibraryIcons(api);
+            splashPlus = new SplashPlus(api);
             pluginData = new PluginData(api, System.IO.Path.Combine(images.CacheDir, "..", "extensions"));
         }
 
@@ -184,7 +186,7 @@ namespace PlayniteWebOS.Api
 
                 // Only paired TVs learn the network card, for Wake-on-LAN.
                 wake = device != null ? NetworkInfo.WakeTargets(request.LocalAddress) : null,
-                features = new { launch = true, install = true, events = true, imageResize = true, logos = true, trailers = true, sourceIcons = true }
+                features = new { launch = true, install = true, events = true, imageResize = true, logos = true, trailers = true, sourceIcons = true, splashPlus = splashPlus.Installed }
             });
         }
 
@@ -355,6 +357,8 @@ namespace PlayniteWebOS.Api
             }
 
             var action = game.IsInstalled ? "start" : "install";
+            // a splash will cover the PC screen while the game loads: the TV can switch right away
+            var splash = game.IsInstalled && splashPlus.WillShow(game);
             api.MainView.UIDispatcher.Invoke(() =>
             {
                 if (game.IsInstalled)
@@ -369,7 +373,7 @@ namespace PlayniteWebOS.Api
 
             logger.Info($"CouchNite: {action} requested for {game.Name}");
             events.Publish(action == "start" ? "gameStarting" : "gameInstalling", new { id = game.Id, name = game.Name });
-            return HttpResponse.Json(new { ok = true, action });
+            return HttpResponse.Json(new { ok = true, action, splash });
         }
 
         private static string AudioType(string path)

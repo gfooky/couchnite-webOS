@@ -152,7 +152,7 @@ const server = http.createServer(async (req, res) => {
       playniteVersion: '10.x (mock)', playniteMode: 'Desktop', authenticated: authed,
       now: new Date().toISOString(),
       wake: authed ? [{ mac: '00:11:22:33:44:55', ip: '127.0.0.1', broadcast: '127.255.255.255', wifi: true }] : null,
-      features: { launch: true, install: true, events: true, imageResize: true }
+      features: { launch: true, install: true, events: true, imageResize: true, splashPlus: true }
     });
   }
   if (p === '/api/pair/request' && req.method === 'POST') {
@@ -240,7 +240,7 @@ const server = http.createServer(async (req, res) => {
         publish('gameStopped', { id: game.id, name: game.name, elapsedSeconds: 600 });
       }, 12000);
     }
-    return json(res, 200, { ok: true, action });
+    return json(res, 200, { ok: true, action, splash: action === 'start' });
   }
   if (!game[m[2]]) return json(res, 404, { error: 'no_image', message: 'This game has no such image.' });
   res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600' });

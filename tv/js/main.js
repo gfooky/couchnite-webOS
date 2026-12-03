@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.8';
+  PW.VERSION = '0.6.9';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -17,6 +17,7 @@
     performance: false, // no animations and no trailer previews, for slower TVs
     language: 'auto', // auto (TV language) | en | pt
     waitForGame: 45, // seconds to wait for the game to open before switching inputs (0 = no wait)
+    splashNow: true, // Splash Plus on the PC: switch right away, its splash shows while the game loads
     returnOnExit: true, // the TV comes back to CouchNite when the game closes (background service)
     wakeOnLan: true, // wake the PC with a magic packet when it doesn't answer
     clock: '24h', // 24h | 12h | off
@@ -165,6 +166,7 @@
         .info(3000)
         .then(function (info) {
           self.rememberWake(info);
+          self.rememberFeatures(info);
           // the TV's clock can be years off: measure "recent" against the PC's
           if (info && info.now) self.clockOffset = Date.parse(info.now) - Date.now();
           return self.loadLibrary();
@@ -246,6 +248,15 @@
           self.useServer(Object.assign({}, self.server, { url: url }));
           return true;
         });
+    },
+
+    /** What the PC offers beyond the basics: Splash Plus (settings show its option only then). */
+    rememberFeatures: function (info) {
+      var features = (info && info.features) || {};
+      var splash = !!features.splashPlus;
+      if (!this.server || this.server.splashPlus === splash) return;
+      this.server.splashPlus = splash;
+      PW.store.set('server', this.server);
     },
 
     /* ------------------------------------------------------ Wake-on-LAN */
@@ -745,7 +756,8 @@
             return;
           }
           if (result.action === 'alreadyRunning') self.setOverlayText(t('play.alreadyRunning'));
-          return self.waitForGame(game, mode, result.action === 'alreadyRunning').then(function (go) {
+          var skipWait = result.action === 'alreadyRunning' || (result.splash && self.settings.splashNow);
+          return self.waitForGame(game, mode, skipWait).then(function (go) {
             if (go) return self.switchToPc(mode, game);
             self.hideOverlay();
           });
