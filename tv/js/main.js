@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.4';
+  PW.VERSION = '0.6.5';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -21,7 +21,7 @@
     wakeOnLan: true, // wake the PC with a magic packet when it doesn't answer
     clock: '24h', // 24h | 12h | off
     screensaver: 5, // minutes idle before the artwork slideshow (0 = off)
-    screensaverSource: 'all', // all | favorites | installed | recent
+    screensaverSource: [], // any of favorites | installed | recent; empty = whole library
     accent: 'orange', // key of PW.ui.ACCENTS (orange matches the CouchNite logo)
     cardSize: 'medium', // small | medium | large
     cardStyle: 'cover', // cover (portrait) | banner (landscape artwork + logo)
@@ -49,6 +49,9 @@
       Screens.init(document.getElementById('app'));
       PW.Trailer.init(document.getElementById('stage'));
       this.settings = Object.assign({}, DEFAULT_SETTINGS, PW.store.get('settings', {}));
+      // before 0.6.5 the screensaver took a single group ('all' = whole library)
+      var ss = this.settings.screensaverSource;
+      if (!Array.isArray(ss)) this.settings.screensaverSource = ss && ss !== 'all' ? [ss] : [];
       PW.i18n.setLanguage(this.settings.language);
       this.applyLook();
       bindInput();

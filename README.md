@@ -194,7 +194,7 @@ There is a single video that follows you: the home preview keeps playing behind 
 | Category | Options |
 |---|---|
 | Playing | Play mode, PC HDMI input, wait for the game to open, come back when the game closes, Moonlight app ID, test switching |
-| Look | Accent color, card size, card style (cover or artwork with logo), language, clock, screensaver time and images, game music, performance mode (no animations or previews) |
+| Look | Accent color, card size, card style (cover or artwork with logo), language, clock, screensaver time and images (one or more groups: favorites, installed, recently played), game music, performance mode (no animations or previews) |
 | Home screen | Which rows show and their order, trailer previews, preview sound, preview delay |
 | Library | Sync library, sort order, show hidden games |
 | Parental control | PIN on/off, hidden age ratings and tags |

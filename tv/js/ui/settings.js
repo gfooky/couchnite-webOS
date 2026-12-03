@@ -85,9 +85,16 @@
       }
     },
     screensaverSource: {
-      type: 'choice',
+      type: 'multi', // a list of values; empty = 'all'
       values: ['all', 'favorites', 'installed', 'recent'],
       show: function (v) {
+        if (Array.isArray(v)) {
+          return v.length
+            ? v.map(function (x) {
+                return t('screensaverSource.' + x);
+              }).join(' + ')
+            : t('screensaverSource.all');
+        }
         return t('screensaverSource.' + v);
       }
     },
@@ -301,6 +308,7 @@
       var app = this.app;
       var key = node.getAttribute('data-key');
       var def = OPTIONS[key];
+      if (def.type === 'multi') return this.actions.chooseMany.call(this, node, key, def);
       Screens.push(
         new PW.DialogScreen({
           title: node.querySelector('.setting-label').firstChild.textContent,
@@ -322,6 +330,43 @@
               app.restartUi('settings', '[data-key="' + key + '"]');
               return;
             }
+            self.refocus('[data-key="' + key + '"]');
+            if (typeof def.after === 'function') def.after(app);
+          }
+        })
+      );
+    },
+    /* Several values at once: OK checks/unchecks and saves right away, Back closes.
+       'all' stands for "none picked": choosing it clears the rest, and unchecking the last one brings it back. */
+    chooseMany: function (node, key, def) {
+      var self = this;
+      var app = this.app;
+      function marked() {
+        var list = app.settings[key] || [];
+        return def.values.filter(function (v) {
+          return v === 'all' ? !list.length : list.indexOf(v) >= 0;
+        });
+      }
+      var current = marked();
+      Screens.push(
+        new PW.DialogScreen({
+          title: node.querySelector('.setting-label').firstChild.textContent,
+          multi: true,
+          options: def.values.map(function (value) {
+            return { value: value, label: def.show(value, app), current: current.indexOf(value) >= 0 };
+          }),
+          onToggle: function (value) {
+            var list = (app.settings[key] || []).slice();
+            if (value === 'all') list = [];
+            else if (list.indexOf(value) >= 0) list.splice(list.indexOf(value), 1);
+            else list.push(value);
+            app.settings[key] = def.values.filter(function (v) {
+              return list.indexOf(v) >= 0; // keep the listed order
+            });
+            app.saveSettings();
+            return marked();
+          },
+          onChoose: function () {
             self.refocus('[data-key="' + key + '"]');
             if (typeof def.after === 'function') def.after(app);
           }

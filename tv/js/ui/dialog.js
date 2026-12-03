@@ -33,6 +33,8 @@
    * Small question / choice list on top of the current screen. Back cancels (onChoose(null)).
    * options.options: [{value, label, current?, swatch?}] — the current one is marked and focused,
    * swatch is a CSS color shown next to the label. Long lists scroll.
+   * options.multi: several can be checked. OK calls onToggle(value), which returns the values
+   * now checked; the list stays open until Back, which calls onChoose(null).
    */
   function DialogScreen(options) {
     this.overlay = true;
@@ -72,7 +74,16 @@
 
   DialogScreen.prototype.actions = {
     choose: function (node) {
-      this.close(node.getAttribute('data-value'));
+      if (!this.options.multi) return this.close(node.getAttribute('data-value'));
+      var checked = this.options.onToggle(node.getAttribute('data-value')) || [];
+      var buttons = this.el.querySelectorAll('.choice');
+      for (var i = 0; i < buttons.length; i++) {
+        var on = checked.indexOf(buttons[i].getAttribute('data-value')) >= 0;
+        buttons[i].classList.toggle('current', on);
+        var check = buttons[i].querySelector('.choice-check');
+        if (on && !check) buttons[i].insertAdjacentHTML('beforeend', CHECK_ICON);
+        if (!on && check) check.parentNode.removeChild(check);
+      }
     }
   };
 

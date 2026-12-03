@@ -105,26 +105,30 @@
       var games = this.app.games.filter(function (g) {
         return g.background;
       });
-      var source = this.app.settings.screensaverSource;
-      var picked = games;
-      if (source === 'favorites') {
-        picked = games.filter(function (g) {
-          return g.favorite;
-        });
-      } else if (source === 'installed') {
-        picked = games.filter(function (g) {
-          return g.installed;
-        });
-      } else if (source === 'recent') {
-        picked = games
+      var groups = this.app.settings.screensaverSource || [];
+      if (!groups.length) return games;
+      // the groups add up: a game in any picked group is in
+      var recent = {};
+      if (groups.indexOf('recent') >= 0) {
+        games
           .filter(function (g) {
             return g.lastActivity;
           })
           .sort(function (a, b) {
             return a.lastActivity < b.lastActivity ? 1 : -1;
           })
-          .slice(0, 30);
+          .slice(0, 30)
+          .forEach(function (g) {
+            recent[g.id] = true;
+          });
       }
+      var picked = games.filter(function (g) {
+        return (
+          (groups.indexOf('favorites') >= 0 && g.favorite) ||
+          (groups.indexOf('installed') >= 0 && g.installed) ||
+          recent[g.id]
+        );
+      });
       return picked.length ? picked : games;
     },
 
@@ -135,7 +139,7 @@
     nextGame: function () {
       var pool = this.pool();
       if (!pool.length) return null;
-      var signature = this.app.settings.screensaverSource + ':' + pool.length;
+      var signature = (this.app.settings.screensaverSource || []).join('+') + ':' + pool.length;
       if (!this.queue || !this.queue.length || this.queueSignature !== signature) {
         var ids = pool.map(function (g) {
           return g.id;
