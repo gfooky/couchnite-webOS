@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.6.15';
+  PW.VERSION = '0.7.0';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -26,14 +26,16 @@
     clock: '24h', // 24h | 12h | off
     screensaver: 5, // minutes idle before the artwork slideshow (0 = off)
     screensaverSource: [], // any of favorites | installed | recent; empty = whole library
+    holdTvScreensaver: true, // while ours is on, keep the TV's own screensaver from covering it
     accent: 'orange', // key of PW.ui.ACCENTS (orange matches the CouchNite logo)
     cardSize: 'medium', // small | medium | large
     cardStyle: 'cover', // cover (portrait) | banner (landscape artwork + logo)
-    previewSound: false,
+    previewVolume: 0, // home trailer preview volume, % (0 = muted)
     previewDelay: 2.5, // seconds the focus rests on a game before its trailer starts
     librarySort: 'name', // name | lastActivity | added | playtime
     showHidden: false,
     detailMusic: true, // UniPlaySong music on the game page
+    musicVolume: 45, // its volume, %
     parental: null, // {on, pinHash, blocked: ['rating:PEGI 18', 'tag:...']}
     homeRows: null // [{key, on}] in display order; null = defaults
   };
@@ -56,6 +58,11 @@
       // before 0.6.6 the screensaver took a single group ('all' = whole library)
       var ss = this.settings.screensaverSource;
       if (!Array.isArray(ss)) this.settings.screensaverSource = ss && ss !== 'all' ? [ss] : [];
+      // older versions: the home preview was either muted or at full volume
+      if ('previewSound' in this.settings) {
+        if (this.settings.previewSound) this.settings.previewVolume = 100;
+        delete this.settings.previewSound;
+      }
       PW.i18n.setLanguage(this.settings.language);
       this.applyLook();
       bindInput();
@@ -103,6 +110,22 @@
       this.games = [];
       this.index = {};
       Screens.reset(new PW.ConnectScreen(this, { lastServer: last ? { url: last.url, name: last.name } : null }));
+    },
+
+    /**
+     * Settings back to their defaults. Kept: the PC input and Moonlight app (found on this TV,
+     * not preferences) and parental control (it is behind its PIN).
+     */
+    restoreDefaults: function () {
+      var old = this.settings;
+      this.settings = Object.assign({}, DEFAULT_SETTINGS, {
+        pcInput: old.pcInput,
+        moonlightAppId: old.moonlightAppId,
+        parental: old.parental
+      });
+      this.saveSettings();
+      PW.Screensaver.syncHold();
+      this.startClock();
     },
 
     saveSettings: function () {
@@ -260,9 +283,11 @@
       var features = (info && info.features) || {};
       var splash = !!features.splashPlus;
       var backdrop = !!features.backdrop;
-      if (!this.server || (this.server.splashPlus === splash && this.server.backdrop === backdrop)) return;
+      var version = (info && info.version) || '';
+      if (!this.server || (this.server.splashPlus === splash && this.server.backdrop === backdrop && this.server.version === version)) return;
       this.server.splashPlus = splash;
       this.server.backdrop = backdrop;
+      this.server.version = version; // the Playnite extension's, shown in About
       PW.store.set('server', this.server);
     },
 
@@ -489,13 +514,15 @@
       );
     },
 
-    clockText: function () {
-      if (this.settings.clock === 'off') return '';
+    /** The time as the top bar shows it (format: '24h' | '12h' | 'off'; default: the setting). */
+    clockText: function (format) {
+      format = format || this.settings.clock;
+      if (format === 'off') return '';
       var now = new Date();
       var h = now.getHours();
       var m = now.getMinutes();
       var mm = (m < 10 ? '0' : '') + m;
-      if (this.settings.clock === '12h') return ((h + 11) % 12) + 1 + ':' + mm + (h < 12 ? ' AM' : ' PM');
+      if (format === '12h') return ((h + 11) % 12) + 1 + ':' + mm + (h < 12 ? ' AM' : ' PM');
       return (h < 10 ? '0' : '') + h + ':' + mm;
     },
 

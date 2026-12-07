@@ -368,8 +368,10 @@
     this.trailerTimer = setTimeout(function () {
       source.then(function (url) {
         if (!url || self.heroGameId !== game.id || Screens.current() !== self) return;
-        PW.Trailer.attach(self, !settings.previewSound);
-        PW.Trailer.load(game.id, url, !settings.previewSound);
+        var volume = Number(settings.previewVolume) || 0;
+        PW.Trailer.video.volume = volume ? volume / 100 : 1;
+        PW.Trailer.attach(self, !volume);
+        PW.Trailer.load(game.id, url, !volume);
       });
     }, (Number(settings.previewDelay) || 2.5) * 1000);
   };

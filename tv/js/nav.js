@@ -39,7 +39,13 @@
       this.current = node;
       node.classList.add('focused');
       if (node.tagName === 'INPUT') {
-        node.focus();
+        // preventScroll: the browser would scroll the page natively (scrollTop), on top of
+        // our transform, and the list would stay shifted off screen from then on
+        try {
+          node.focus({ preventScroll: true });
+        } catch (e) {
+          node.focus();
+        }
       } else {
         if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
         try {
@@ -78,6 +84,13 @@
       }
       var fast = this.fastNext(from, direction);
       var target = fast === undefined ? this.findNext(from, direction) : fast;
+      var fromBar = !!from.closest('.topbar');
+      if (target && !fromBar && direction === 'up' && target.closest('.topbar')) {
+        // Up into the top bar: to the screen's own tab (Home when it has none), not to whichever
+        // button happens to sit above; Down later comes back to where we left the page.
+        target = this.topbarEntry() || target;
+        this.belowTopbar = from;
+      }
       if (target) {
         this.focus(target);
         return true;
@@ -125,16 +138,18 @@
         if (!next) {
           if (direction === 'down') return null;
           // above the first row: the active tab of the top bar
-          var tab = this.scope && this.scope.querySelector('.topbar .pill.active');
-          return tab || undefined;
+          return this.topbarEntry() || undefined;
         }
         var nextTrack = next.querySelector('.track');
         if (nextTrack.lastFocused && nextTrack.contains(nextTrack.lastFocused)) return nextTrack.lastFocused;
         return nearestByX(nextTrack, from.offsetLeft - (track.translateX || 0));
       }
 
-      // From the top bar down: into the content, without measuring every card.
+      // From the top bar down: back to where the page was left, else into the content,
+      // without measuring every card.
       if (direction === 'down' && from.closest('.topbar') && this.scope) {
+        var left = this.belowTopbar;
+        if (left && this.scope.contains(left) && left.offsetParent !== null) return left;
         var chip = this.scope.querySelector('.library-filters .chip.active') || this.scope.querySelector('.library-filters .chip');
         if (chip) return chip;
         var firstTrack = this.scope.querySelector('.row .track');
@@ -207,7 +222,7 @@
       if (!best && stayIn && direction === 'up' && this.scope) {
         // Leaving the page upward and nothing measured above: the page is still scrolling (its
         // on-screen position can't be trusted), so take the top bar.
-        best = this.scope.querySelector('.topbar .pill.active') || this.scope.querySelector('.topbar .focusable');
+        best = this.topbarEntry();
       }
 
       if (best && !horizontal) {
@@ -217,6 +232,16 @@
         }
       }
       return best;
+    },
+
+    /** Where Up lands in the top bar: the active tab, else Home. */
+    topbarEntry: function () {
+      if (!this.scope) return null;
+      return (
+        this.scope.querySelector('.topbar .pill.active') ||
+        this.scope.querySelector('.topbar [data-act="home"]') ||
+        this.scope.querySelector('.topbar .focusable')
+      );
     },
 
     /** Brings the node into view by moving its row / its scroll container with a transform. */
@@ -236,6 +261,7 @@
 
       var scroller = node.closest('.scroll-y');
       var inner = scroller && scroller.querySelector('.scroll-inner');
+      if (scroller && scroller.scrollTop) scroller.scrollTop = 0; // only the transform scrolls
       if (inner) {
         var block = node.closest('.row') || node;
         var top = offsetWithin(block, inner);
@@ -279,7 +305,9 @@
    */
   function sideGap(r, rect, cx, fx) {
     var gap = Math.max(0, r.left - rect.right, rect.left - r.right);
-    return gap + Math.min(Math.abs(cx - fx), Math.abs(r.left - rect.left)) * 0.05;
+    // from a block much wider than the target (a description over buttons): its first item
+    var tie = rect.width > r.width * 1.5 ? Math.abs(r.left - rect.left) : Math.min(Math.abs(cx - fx), Math.abs(r.left - rect.left));
+    return gap + tie * 0.05;
   }
 
   function focusableSibling(node, step) {

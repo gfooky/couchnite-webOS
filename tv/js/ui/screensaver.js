@@ -37,7 +37,7 @@
      * for us; this subscription tells it we're running (it ends when the app closes).
      */
     holdSystemScreensaver: function () {
-      this.heldFor = !!this.minutes();
+      this.heldFor = this.wantsHold();
       PW.Platform.subscribe('luna://' + PW.Platform.APP_ID + '.service', 'holdScreensaver', { hold: this.heldFor }, function (message) {
         if (message.returnValue === false) console.warn('screensaver hold:', message.errorText);
       });
@@ -45,10 +45,15 @@
 
     /** Settings changed: tell the service whether to keep holding. */
     syncHold: function () {
-      var wanted = !!this.minutes();
+      var wanted = this.wantsHold();
       if (wanted === this.heldFor || !PW.Platform.isWebOS) return;
       this.heldFor = wanted;
       PW.Platform.service('holdScreensaver', { hold: wanted }).catch(function () {});
+    },
+
+    /** Hold the TV's screensaver: ours is on, and the setting allows it. */
+    wantsHold: function () {
+      return !!this.minutes() && this.app.settings.holdTvScreensaver !== false;
     },
 
     minutes: function () {

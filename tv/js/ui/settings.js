@@ -1,6 +1,8 @@
 /* Settings: categories on the left, their options on the right.
    - "choice" options open a list of their values (current one marked); nothing changes until
-     a value is picked, and Back cancels.
+     a value is picked, and Back cancels. Some show a preview of each value (card size, style).
+   - "multi" options open a list of check boxes.
+   - Options that only matter when another one is on sit indented under it, and only show then.
    - "toggle" options flip on OK.
    - other rows run an action (pick the PC input, edit home rows, parental control…). */
 (function () {
@@ -46,6 +48,9 @@
       show: function (v) {
         return t('cardSize.' + v);
       },
+      preview: function (v, app) {
+        return cardPreview(app, app.settings.cardStyle, v);
+      },
       after: 'rebuild'
     },
     cardStyle: {
@@ -53,6 +58,9 @@
       values: ['cover', 'banner'],
       show: function (v) {
         return t('cardStyle.' + v);
+      },
+      preview: function (v, app) {
+        return cardPreview(app, v, app.settings.cardSize);
       },
       after: 'rebuild'
     },
@@ -67,8 +75,8 @@
     clock: {
       type: 'choice',
       values: ['24h', '12h', 'off'],
-      show: function (v) {
-        return v === 'off' ? t('settings.off') : v;
+      show: function (v, app) {
+        return v === 'off' ? t('settings.off') : v + '  ·  ' + app.clockText(v);
       },
       after: function (app) {
         app.startClock();
@@ -82,6 +90,13 @@
       },
       after: function () {
         PW.Screensaver.poke();
+        PW.Screensaver.syncHold();
+      }
+    },
+    holdTvScreensaver: {
+      type: 'toggle',
+      after: function () {
+        PW.Screensaver.syncHold();
       }
     },
     screensaverSource: {
@@ -89,11 +104,9 @@
       values: ['all', 'favorites', 'installed', 'recent'],
       show: function (v) {
         if (Array.isArray(v)) {
-          return v.length
-            ? v.map(function (x) {
-                return t('screensaverSource.' + x);
-              }).join(' + ')
-            : t('screensaverSource.all');
+          if (!v.length) return t('screensaverSource.all');
+          // a long list would wrap the row: the first group and how many more
+          return t('screensaverSource.' + v[0]) + (v.length > 1 ? ' +' + (v.length - 1) : '');
         }
         return t('screensaverSource.' + v);
       }
@@ -129,7 +142,20 @@
     wakeOnLan: { type: 'toggle' },
     detailMusic: { type: 'toggle' },
     homeTrailers: { type: 'toggle' },
-    previewSound: { type: 'toggle' },
+    previewVolume: {
+      type: 'choice',
+      values: [0, 25, 50, 75, 100],
+      show: function (v) {
+        return v > 0 ? v + '%' : t('settings.mute');
+      }
+    },
+    musicVolume: {
+      type: 'choice',
+      values: [20, 45, 70, 100],
+      show: function (v) {
+        return v + '%';
+      }
+    },
     showHidden: {
       type: 'toggle',
       pin: true, // needs the parental PIN while parental control is on
@@ -139,11 +165,97 @@
     }
   };
 
-  var CATEGORIES = ['play', 'look', 'home', 'library', 'parental', 'pc'];
+  var CATEGORIES = ['play', 'pc', 'look', 'media', 'screensaver', 'library', 'about'];
+
+  var LINKS = [
+    { key: 'feedback', url: 'https://github.com/gfooky/couchnite-webOS/issues' },
+    { key: 'github', url: 'https://github.com/gfooky/couchnite-webOS' },
+    { key: 'kofi', url: 'https://ko-fi.com/guilhermef' }
+  ];
+
+  /** Settings > About: version, links as QR codes (to open on the phone), and what's new. */
+  function aboutHtml(app) {
+    var server = app.server || {};
+    var lang = PW.i18n.current() === 'pt' ? 'pt' : 'en';
+    return (
+      '<div class="about-head"><img class="about-logo" src="icon.png" alt=""><div><div class="about-name">CouchNite ' +
+      esc(PW.VERSION) +
+      '</div><div class="muted">' +
+      esc(t('about.extension', { version: server.version || '—' })) +
+      '</div></div></div>' +
+      '<p class="muted about-scan">' +
+      esc(t('about.scan')) +
+      '</p><div class="about-links">' +
+      LINKS.map(function (link) {
+        return (
+          '<div class="about-link">' +
+          PW.QR.svg(link.url) +
+          '<b>' +
+          esc(t('about.' + link.key)) +
+          '</b><small class="muted">' +
+          esc(link.url.replace('https://', '')) +
+          '</small></div>'
+        );
+      }).join('') +
+      '</div>' +
+      '<button class="setting focusable" data-act="restoreDefaults"><span class="setting-label">' +
+      esc(t('about.restore')) +
+      '<small>' +
+      esc(t('about.restoreHint')) +
+      '</small></span><span class="setting-value"><b class="chevron">›</b></span></button>' +
+      '<h3 class="settings-group">' +
+      esc(t('about.whatsNew')) +
+      '</h3>' +
+      PW.CHANGELOG.map(function (entry) {
+        return (
+          '<div class="changelog focusable"><b>' +
+          esc(entry.version) +
+          (entry.version === PW.VERSION ? ' <span class="changelog-now">' + esc(t('about.installed')) + '</span>' : '') +
+          '</b><ul>' +
+          (entry[lang] || entry.en)
+            .map(function (line) {
+              return '<li>' + esc(line) + '</li>';
+            })
+            .join('') +
+          '</ul></div>'
+        );
+      }).join('')
+    );
+  }
+
+  /** A game with artwork, to preview the cards with (the most recently played one). */
+  function sampleGame(app) {
+    var best = null;
+    (app.games || []).forEach(function (g) {
+      if (!g.cover || !g.background) return;
+      var score = (g.logo ? 1e13 : 0) + (Date.parse(g.lastActivity || '') || 0);
+      if (!best || score > best.score) best = { game: g, score: score };
+    });
+    return best && best.game;
+  }
+
+  /** A card of the given style and size, at its real size, as the home and library will show it. */
+  function cardPreview(app, style, size) {
+    var layout = ui.cardLayout({ cardStyle: style, cardSize: size });
+    var game = sampleGame(app);
+    var inner = '';
+    if (game && app.api) {
+      if (style === 'banner') {
+        var logo = app.api.imageUrl(game, 'logo', 300);
+        inner =
+          '<img alt="" src="' + esc(app.api.imageUrl(game, 'background', 480)) + '">' +
+          (logo ? '<img class="banner-logo" alt="" src="' + esc(logo) + '">' : '<div class="poster-fallback banner-name">' + esc(game.name) + '</div>');
+      } else {
+        inner = '<img alt="" src="' + esc(app.api.imageUrl(game, 'cover', 300)) + '">';
+      }
+    }
+    return '<div class="card-sample" style="width:' + layout.width + 'px;height:' + layout.height + 'px">' + inner + '</div>';
+  }
 
   function SettingsScreen(app) {
     this.app = app;
-    this.category = app.settingsCategory || 'play';
+    this.category = CATEGORIES.indexOf(app.settingsCategory) >= 0 ? app.settingsCategory : 'play';
+    this.rowFocus = {}; // category -> selector of the row last focused there
     this.el = el('div', 'screen settings settings-v2');
     bindActions(this);
     this.render();
@@ -199,11 +311,14 @@
   SettingsScreen.prototype.renderPanel = function () {
     var app = this.app;
     var s = app.settings;
+    var server = app.server || {};
     var parental = PW.Parental.settings(app);
 
-    function row(act, label, value, hint, attrs, chevron) {
+    function row(act, label, value, hint, attrs, chevron, nested) {
       return (
-        '<button class="setting focusable" data-act="' +
+        '<button class="setting focusable' +
+        (nested ? ' nested' : '') +
+        '" data-act="' +
         act +
         '"' +
         (attrs || '') +
@@ -219,82 +334,105 @@
     function switchHtml(on) {
       return '<span class="switch' + (on ? ' on' : '') + '"><i></i></span>';
     }
-    function option(key, label, hint) {
+    function option(key, label, hint, nested) {
       var def = OPTIONS[key];
       var value = s[key];
-      if (def.type === 'toggle') return row('toggle', t(label), switchHtml(value), hint ? t(hint) : '', ' data-key="' + key + '"');
+      if (def.type === 'toggle') return row('toggle', t(label), switchHtml(value), hint ? t(hint) : '', ' data-key="' + key + '"', false, nested);
       var swatch = def.swatch ? '<i class="swatch" style="background:' + def.swatch(value) + '"></i>' : '';
-      return row('choose', t(label), swatch + esc(def.show(value, app)), hint ? t(hint) : '', ' data-key="' + key + '"', true);
+      return row('choose', t(label), swatch + esc(def.show(value, app)), hint ? t(hint) : '', ' data-key="' + key + '"', true, nested);
+    }
+    function sub(key, label, hint) {
+      return option(key, label, hint, true);
+    }
+    function heading(key) {
+      return '<h3 class="settings-group">' + esc(t(key)) + '</h3>';
     }
 
     var html = '';
     switch (this.category) {
       case 'play':
+        var switching = s.mode !== 'none';
         html =
           option('mode', 'settings.mode', 'settings.modeHint') +
-          row('hdmi', t('settings.hdmi'), esc(s.pcInput ? s.pcInput.label : t('settings.hdmiAuto')), t('settings.hdmiHint'), '', true) +
-          option('waitForGame', 'settings.wait', 'settings.waitHint') +
-          (app.server && app.server.backdrop ? option('pcBackdrop', 'settings.pcBackdrop', 'settings.pcBackdropHint') : '') +
-          (app.server && app.server.backdrop && s.pcBackdrop ? option('backdropDelay', 'settings.backdropDelay', 'settings.backdropDelayHint') : '') +
-          (app.server && app.server.splashPlus ? option('splashNow', 'settings.splashNow', 'settings.splashNowHint') : '') +
-          option('returnOnExit', 'settings.returnOnExit', 'settings.returnOnExitHint') +
-          row('moonlightApp', t('settings.moonlightApp'), esc(s.moonlightApp || t('settings.moonlightHome')), t('settings.moonlightAppHint'), '', true) +
-          '<div class="setting input-row"><span class="setting-label">' +
-          esc(t('settings.moonlight')) +
-          '<small>' +
-          esc(t('settings.moonlightHint')) +
-          '</small></span><input class="field focusable" data-submit="saveMoonlight" type="text" spellcheck="false" value="' +
-          esc(s.moonlightAppId) +
-          '"></div>' +
-          row('testSwitch', t('settings.test'), '', t('settings.testHint'), '', true);
+          (s.mode === 'hdmi'
+            ? row('hdmi', t('settings.hdmi'), esc(s.pcInput ? s.pcInput.label : t('settings.hdmiAuto')), t('settings.hdmiHint'), '', true, true)
+            : '') +
+          (s.mode === 'moonlight'
+            ? row('moonlightApp', t('settings.moonlightApp'), esc(s.moonlightApp || t('settings.moonlightHome')), t('settings.moonlightAppHint'), '', true, true) +
+              '<div class="setting nested input-row"><span class="setting-label">' +
+              esc(t('settings.moonlight')) +
+              '<small>' +
+              esc(t('settings.moonlightHint')) +
+              '</small></span><input class="field focusable" data-submit="saveMoonlight" type="text" spellcheck="false" value="' +
+              esc(s.moonlightAppId) +
+              '"></div>'
+            : '') +
+          (switching ? sub('waitForGame', 'settings.wait', 'settings.waitHint') + sub('returnOnExit', 'settings.returnOnExit', 'settings.returnOnExitHint') : '') +
+          (switching ? row('testSwitch', t('settings.test'), '', t('settings.testHint'), '', true, true) : '');
+        break;
+      case 'pc':
+        html =
+          row('unpair', t('settings.pc'), esc(server.name || '—'), t('settings.pcHint'), '', true) +
+          option('wakeOnLan', 'settings.wakeOnLan', 'settings.wakeOnLanHint') +
+          (server.backdrop || server.splashPlus ? heading('settings.group.whilePlaying') : '') +
+          (server.backdrop ? option('pcBackdrop', 'settings.pcBackdrop', 'settings.pcBackdropHint') : '') +
+          (server.backdrop && s.pcBackdrop ? sub('backdropDelay', 'settings.backdropDelay', 'settings.backdropDelayHint') : '') +
+          (server.splashPlus ? option('splashNow', 'settings.splashNow', 'settings.splashNowHint') : '') +
+          '<p class="muted settings-note">' +
+          esc(server.url || '') +
+          (server.wake && server.wake.length ? '<br>' + esc(t(server.wake[0].wifi ? 'settings.wakeWifi' : 'settings.wakeMac', { mac: server.wake[0].mac })) : '') +
+          '</p>';
         break;
       case 'look':
-        html =
-          option('accent', 'settings.accent', 'settings.accentHint') +
-          option('cardSize', 'settings.cardSize') +
-          option('cardStyle', 'settings.cardStyle', 'settings.cardStyleHint') +
-          option('language', 'settings.language') +
-          option('clock', 'settings.clock', 'settings.clockHint') +
-          option('screensaver', 'settings.screensaver', 'settings.screensaverHint') +
-          option('screensaverSource', 'settings.screensaverSource', 'settings.screensaverSourceHint') +
-          option('detailMusic', 'settings.detailMusic', 'settings.detailMusicHint') +
-          option('performance', 'settings.performance', 'settings.performanceHint');
-        break;
-      case 'home':
         var shown = app.homeRowsConfig().filter(function (r) {
           return r.on;
         }).length;
         html =
+          option('accent', 'settings.accent', 'settings.accentHint') +
+          option('cardStyle', 'settings.cardStyle', 'settings.cardStyleHint') +
+          option('cardSize', 'settings.cardSize') +
           row('homeRows', t('settings.homeRows'), esc(t('settings.rowsOn', { n: shown })), t('settings.homeRowsHint'), '', true) +
-          option('homeTrailers', 'settings.homeTrailers', 'settings.homeTrailersHint') +
-          option('previewSound', 'settings.previewSound') +
-          option('previewDelay', 'settings.previewDelay');
+          option('clock', 'settings.clock', 'settings.clockHint') +
+          option('language', 'settings.language') +
+          option('performance', 'settings.performance', 'settings.performanceHint');
+        break;
+      case 'media':
+        html =
+          option('homeTrailers', 'settings.homeTrailers', s.performance ? 'settings.homeTrailersOffPerf' : 'settings.homeTrailersHint') +
+          (s.homeTrailers ? sub('previewVolume', 'settings.previewVolume') + sub('previewDelay', 'settings.previewDelay', 'settings.previewDelayHint') : '') +
+          option('detailMusic', 'settings.detailMusic', 'settings.detailMusicHint') +
+          (s.detailMusic ? sub('musicVolume', 'settings.musicVolume') : '');
+        break;
+      case 'screensaver':
+        html =
+          option('screensaver', 'settings.screensaver', 'settings.screensaverHint') +
+          (Number(s.screensaver) > 0
+            ? sub('screensaverSource', 'settings.screensaverSource', 'settings.screensaverSourceHint') +
+              sub('holdTvScreensaver', 'settings.holdTvScreensaver', 'settings.holdTvScreensaverHint')
+            : '');
         break;
       case 'library':
         html =
           row('syncLibrary', t('settings.syncLibrary'), '', t('settings.syncLibraryHint'), '', true) +
           option('librarySort', 'settings.librarySort') +
-          option('showHidden', 'settings.showHidden', 'settings.showHiddenHint');
-        break;
-      case 'parental':
-        html =
+          option('showHidden', 'settings.showHidden', 'settings.showHiddenHint') +
           row('parentalToggle', t('parental.title'), switchHtml(parental.on), t('parental.toggleHint')) +
-          (parental.on ? row('parentalList', t('parental.list'), esc(t('parental.blockedCount', { n: parental.blocked.length })), t('parental.listHint'), '', true) : '');
+          (parental.on
+            ? row('parentalList', t('parental.list'), esc(t('parental.blockedCount', { n: parental.blocked.length })), t('parental.listHint'), '', true, true)
+            : '');
         break;
-      case 'pc':
-        html =
-          row('unpair', t('settings.pc'), esc(app.server ? app.server.name : '—'), t('settings.pcHint'), '', true) +
-          option('wakeOnLan', 'settings.wakeOnLan', 'settings.wakeOnLanHint') +
-          '<p class="muted settings-note">' +
-          esc(app.server ? app.server.url : '') +
-          (app.server && app.server.wake && app.server.wake.length
-            ? '<br>' + esc(t(app.server.wake[0].wifi ? 'settings.wakeWifi' : 'settings.wakeMac', { mac: app.server.wake[0].mac }))
-            : '') +
-          '</p>';
+      case 'about':
+        html = aboutHtml(app);
         break;
     }
     var panel = this.el.querySelector('.settings-panel');
     panel.querySelector('.scroll-inner').innerHTML = '<h2>' + esc(t('settings.section.' + this.category)) + '</h2>' + html;
+    // the tree line stops at the last nested row of each group
+    var nested = panel.querySelectorAll('.setting.nested');
+    for (var i = 0; i < nested.length; i++) {
+      var next = nested[i].nextElementSibling;
+      if (!next || !next.classList.contains('nested')) nested[i].classList.add('nested-last');
+    }
     Nav.resetScroll(panel);
   };
 
@@ -347,12 +485,14 @@
       Screens.push(
         new PW.DialogScreen({
           title: node.querySelector('.setting-label').firstChild.textContent,
+          layout: def.preview ? 'tiles' : null,
           options: def.values.map(function (value, index) {
             return {
               value: String(index),
               label: def.show(value, app),
               current: value === app.settings[key],
-              swatch: def.swatch ? def.swatch(value) : null
+              swatch: def.swatch ? def.swatch(value) : null,
+              preview: def.preview ? def.preview(value, app) : null
             };
           }),
           onChoose: function (index) {
@@ -386,6 +526,7 @@
       Screens.push(
         new PW.DialogScreen({
           title: node.querySelector('.setting-label').firstChild.textContent,
+          hint: t('settings.pickSeveral'),
           multi: true,
           options: def.values.map(function (value) {
             return { value: value, label: def.show(value, app), current: current.indexOf(value) >= 0 };
@@ -458,7 +599,11 @@
     moonlightApp: function () {
       var self = this;
       var app = this.app;
-      app.moonlightInfo().then(function (info) {
+      // Asking the PC takes seconds: open right away with the last list read, and refresh it
+      // for next time; only the very first time waits for the answer.
+      var cached = PW.store.get('moonlight');
+      var fresh = app.moonlightInfo();
+      (cached && cached.hostUuid ? Promise.resolve(cached) : fresh).then(function (info) {
         var apps = (info && info.apps) || [];
         if (!info || !info.hostUuid) {
           app.toast(t('settings.moonlightAppUnavailable'));
@@ -495,6 +640,25 @@
         this.app.toast(t('settings.moonlightSaved'));
       }
     },
+    restoreDefaults: function () {
+      var app = this.app;
+      Screens.push(
+        new PW.DialogScreen({
+          title: t('about.restoreAsk'),
+          hint: t('about.restoreHint'),
+          options: [
+            { value: 'no', label: t('about.restoreNo') },
+            { value: 'yes', label: t('about.restoreYes') }
+          ],
+          onChoose: function (value) {
+            if (value !== 'yes') return;
+            app.restoreDefaults();
+            app.restartUi('settings', '[data-act="restoreDefaults"]');
+            app.toast(t('about.restored'));
+          }
+        })
+      );
+    },
     testSwitch: function () {
       this.app.switchToPc(this.app.settings.mode, null);
     },
@@ -503,12 +667,75 @@
     }
   });
 
-  /** Left from the options goes back to the category list (to the active category). */
-  SettingsScreen.prototype.onKey = function (keyCode) {
-    if (keyCode !== PW.Keys.LEFT) return false;
-    var node = Nav.current;
-    if (!node || !node.closest('.settings-panel') || node.tagName === 'INPUT') return false;
+  function rowSelector(node) {
+    if (node.tagName === 'INPUT') return '.settings-panel input';
+    return node.getAttribute('data-key') ? '[data-key="' + node.getAttribute('data-key') + '"]' : '[data-act="' + node.getAttribute('data-act') + '"]';
+  }
+
+  /** Into the options of the active category: back to the row last focused there, or the first. */
+  SettingsScreen.prototype.enterPanel = function () {
+    var selector = this.rowFocus[this.category];
+    var node = (selector && this.el.querySelector('.settings-panel ' + selector)) || this.el.querySelector('.settings-panel .focusable');
+    if (node) Nav.focus(node);
+  };
+
+  SettingsScreen.prototype.leavePanel = function () {
+    if (Nav.current && Nav.current.closest('.settings-panel')) this.rowFocus[this.category] = rowSelector(Nav.current);
     Nav.focus(this.el.querySelector('.category.active'));
+  };
+
+  /**
+   * Two columns: Right goes into the options, Left (or Back) out to the categories.
+   * Up/down stay in their column (in list order, so nothing scrolled away is skipped).
+   */
+  SettingsScreen.prototype.onKey = function (keyCode) {
+    var Keys = PW.Keys;
+    var node = Nav.current;
+    if (!node || !this.el.contains(node)) return false;
+    var inPanel = !!node.closest('.settings-panel');
+    var inNav = !!node.closest('.settings-nav');
+    if (inNav && keyCode === Keys.RIGHT) {
+      this.enterPanel();
+      return true;
+    }
+    if (inPanel && keyCode === Keys.LEFT) {
+      if (node.tagName === 'INPUT') return false;
+      this.leavePanel();
+      return true;
+    }
+    if ((inPanel || inNav) && (keyCode === Keys.UP || keyCode === Keys.DOWN)) {
+      var list = Array.prototype.slice.call(node.closest(inPanel ? '.settings-panel' : '.settings-nav').querySelectorAll('.focusable'));
+      var next = list[list.indexOf(node) + (keyCode === Keys.DOWN ? 1 : -1)];
+      if (next) {
+        Nav.focus(next);
+        return true;
+      }
+      if (keyCode === Keys.DOWN) return true; // past the bottom: stay
+      // past the top: the top bar (Down comes back here)
+      var bar = Nav.topbarEntry();
+      if (bar) {
+        Nav.belowTopbar = node;
+        Nav.focus(bar);
+      }
+      return true;
+    }
+    return false;
+  };
+
+  /** Back from the options: to the categories. From the categories: leave Settings. */
+  SettingsScreen.prototype.onBack = function () {
+    var node = Nav.current;
+    if (node && node.closest('.settings-panel')) {
+      this.leavePanel();
+      return true;
+    }
+    // Home (or the library) gets its focus back on its own tab, not on the settings button.
+    var previous = Screens.stack[Screens.stack.length - 2];
+    if (previous && previous.lastFocus && previous.lastFocus.getAttribute('data-act') === 'settings') {
+      var tab = previous.el.querySelector('.topbar .pill.active');
+      if (tab) previous.lastFocus = tab;
+    }
+    Screens.pop();
     return true;
   };
 
@@ -516,7 +743,7 @@
   SettingsScreen.prototype.onShow = function () {
     var last = this.lastFocus;
     if (!last || !last.closest('.settings-panel')) return;
-    var selector = last.getAttribute('data-key') ? '[data-key="' + last.getAttribute('data-key') + '"]' : '[data-act="' + last.getAttribute('data-act') + '"]';
+    var selector = rowSelector(last);
     this.renderPanel();
     this.lastFocus = this.el.querySelector(selector);
   };

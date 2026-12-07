@@ -53,6 +53,7 @@
     var continuing = trailer.isFor(game.id);
     this.trailerMode = 'fullscreen';
     trailer.attach(this, false);
+    trailer.video.volume = 1; // the home preview may have turned it down
     if (continuing) {
       if (options.fromStart) trailer.video.currentTime = 0;
       trailer.video.muted = false;

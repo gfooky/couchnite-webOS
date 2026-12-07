@@ -35,8 +35,8 @@
       if (!this.audio) {
         this.audio = new Audio();
         this.audio.loop = true;
-        this.audio.volume = 0.45;
       }
+      this.audio.volume = Math.max(0.05, Math.min(1, (Number(PW.App.settings.musicVolume) || 45) / 100));
       if (this.gameId !== gameId) {
         this.audio.src = url;
         this.gameId = gameId;
