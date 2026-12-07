@@ -384,17 +384,28 @@ namespace PlayniteWebOS.Api
                 Backdrop.Show(game); // before the game (and any splash) so they open on top of it
             }
 
-            api.MainView.UIDispatcher.Invoke(() =>
+            // Queued, not waited for: starting can stop on a Playnite dialog (several play actions,
+            // an emulator to pick, an error) or a slow pre-launch script, and the TV would time out.
+            // The TV learns that the game started from the event stream.
+            api.MainView.UIDispatcher.BeginInvoke((Action)(() =>
             {
-                if (game.IsInstalled)
+                try
                 {
-                    api.StartGame(game.Id);
+                    if (game.IsInstalled)
+                    {
+                        api.StartGame(game.Id);
+                    }
+                    else
+                    {
+                        api.InstallGame(game.Id);
+                    }
                 }
-                else
+                catch (Exception e)
                 {
-                    api.InstallGame(game.Id);
+                    logger.Error(e, $"CouchNite: could not {action} {game.Name}");
+                    Backdrop.Hide();
                 }
-            });
+            }));
 
             logger.Info($"CouchNite: {action} requested for {game.Name}");
             events.Publish(action == "start" ? "gameStarting" : "gameInstalling", new { id = game.Id, name = game.Name });

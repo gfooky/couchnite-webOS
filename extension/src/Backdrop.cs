@@ -124,7 +124,18 @@ namespace PlayniteWebOS
         {
             try
             {
-                api.MainView.UIDispatcher.Invoke(action);
+                // queued: never hold the caller (an HTTP request) while Playnite's UI is busy
+                api.MainView.UIDispatcher.BeginInvoke((Action)(() =>
+                {
+                    try
+                    {
+                        action();
+                    }
+                    catch (Exception e)
+                    {
+                        logger.Warn(e, "CouchNite: backdrop");
+                    }
+                }));
             }
             catch (Exception e)
             {

@@ -6,7 +6,7 @@
     <AssemblyName>PlayniteWebOS</AssemblyName>
     <RootNamespace>PlayniteWebOS</RootNamespace>
     <LangVersion>8.0</LangVersion>
-    <Version>0.6.14</Version>
+    <Version>0.6.15</Version>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
