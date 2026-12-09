@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.7.0';
+  PW.VERSION = '0.7.1';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -37,10 +37,25 @@
     detailMusic: true, // UniPlaySong music on the game page
     musicVolume: 45, // its volume, %
     parental: null, // {on, pinHash, blocked: ['rating:PEGI 18', 'tag:...']}
-    homeRows: null // [{key, on}] in display order; null = defaults
+    homeRows: null, // [{key, on}] in display order; null = defaults
+    autoUpdate: true // look for a new release on GitHub when the app opens and offer to install it
   };
 
   var WAKE_WAIT_S = 120; // Windows boot + Playnite start
+  var UPDATE_EVERY_MS = 12 * 3600 * 1000;
+  var RELEASES_API = 'https://api.github.com/repos/gfooky/couchnite-webOS/releases/latest';
+
+  /** a > b for versions like "0.7.10" (-1, 0, 1). */
+  function compareVersions(a, b) {
+    var x = String(a || '0').split('.');
+    var y = String(b || '0').split('.');
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      var d = (Number(x[i]) || 0) - (Number(y[i]) || 0);
+      if (d) return d > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+  PW.compareVersions = compareVersions;
 
   var App = {
     server: null,
@@ -205,6 +220,7 @@
           Screens.reset(new PW.HomeScreen(self));
           self.listen();
           self.loadRunning();
+          self.scheduleUpdateCheck();
         })
         .catch(function (error) {
           self.hideOverlay();
@@ -289,6 +305,128 @@
       this.server.backdrop = backdrop;
       this.server.version = version; // the Playnite extension's, shown in About
       PW.store.set('server', this.server);
+    },
+
+    /* ---------------------------------------------------------- updates */
+
+    /**
+     * The newest release on GitHub: {version, ipkUrl, pageUrl, canInstall}. On the TV the
+     * background service asks (it can also install); in a browser, the page itself.
+     */
+    latestRelease: function () {
+      var ask = PW.Platform.isWebOS
+        ? PW.Platform.service('checkUpdate', {})
+        : fetch(RELEASES_API)
+            .then(function (r) {
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              return r.json();
+            })
+            .then(function (release) {
+              return { version: String(release.tag_name || '').replace(/^v/, ''), pageUrl: release.html_url, canInstall: false };
+            });
+      return ask.then(function (release) {
+        PW.store.set('update', { checkedAt: Date.now(), latest: release });
+        return release;
+      });
+    },
+
+    /** What the last check found, if it is newer than this app. */
+    availableUpdate: function () {
+      var saved = PW.store.get('update', null);
+      var latest = saved && saved.latest;
+      return latest && compareVersions(latest.version, PW.VERSION) > 0 ? latest : null;
+    },
+
+    /** Soon after the app opens, then twice a day while it stays open. */
+    scheduleUpdateCheck: function () {
+      var self = this;
+      clearTimeout(this.updateTimer);
+      if (!this.settings.autoUpdate) return;
+      var saved = PW.store.get('update', null);
+      var due = !saved || !saved.checkedAt || Date.now() - saved.checkedAt > UPDATE_EVERY_MS;
+      this.updateTimer = setTimeout(
+        function () {
+          self
+            .latestRelease()
+            .then(function () {
+              self.showUpdateBadge();
+            })
+            .catch(function (error) {
+              console.warn('update check failed', error);
+            })
+            .then(function () {
+              self.scheduleUpdateCheck();
+            });
+        },
+        due ? 15000 : UPDATE_EVERY_MS - (Date.now() - saved.checkedAt)
+      );
+      this.showUpdateBadge(); // found earlier and not installed yet
+    },
+
+    /** A new version shows as a dot on the Settings button (and on About), never as a popup. */
+    updateBadgeOn: function () {
+      return !!(this.settings && this.settings.autoUpdate && this.availableUpdate());
+    },
+
+    showUpdateBadge: function () {
+      var on = this.updateBadgeOn();
+      var nodes = document.querySelectorAll('.topbar [data-act="settings"], .category[data-cat="about"]');
+      for (var i = 0; i < nodes.length; i++) nodes[i].classList.toggle('has-update', on);
+    },
+
+    /** Settings > About > Updates: asks whether to install the newer release. */
+    offerUpdate: function () {
+      var self = this;
+      var release = this.availableUpdate();
+      if (!release) return false;
+      if (!release.canInstall || !release.ipkUrl) {
+        this.toast(t('update.manualOnly', { version: release.version }));
+        return true;
+      }
+      Screens.push(
+        new PW.DialogScreen({
+          title: t('update.available', { version: release.version }),
+          hint: t('update.hint'),
+          options: [
+            { value: 'now', label: t('update.now') },
+            { value: 'later', label: t('update.later') }
+          ],
+          onChoose: function (value) {
+            if (value === 'now') self.installUpdate(release);
+          }
+        })
+      );
+      return true;
+    },
+
+    /** Settings > About: look now, and offer it if there is one. */
+    checkUpdateNow: function () {
+      var self = this;
+      this.toast(t('update.checking'));
+      return this.latestRelease().then(
+        function () {
+          self.showUpdateBadge();
+          if (!self.offerUpdate()) self.toast(t('update.upToDate'));
+        },
+        function () {
+          self.toast(t('update.checkFailed'));
+        }
+      );
+    },
+
+    installUpdate: function (release) {
+      var self = this;
+      this.showOverlay(t('update.installing', { version: release.version }), t('update.downloading'));
+      PW.Platform.service('installUpdate', { url: release.ipkUrl }).then(
+        function () {
+          // the install closes this app; the service opens the new one
+          self.setOverlayText(t('update.restarting'));
+        },
+        function (error) {
+          self.hideOverlay();
+          self.toast(t('update.failed', { error: error.message }));
+        }
+      );
     },
 
     /* ------------------------------------------------------ Wake-on-LAN */

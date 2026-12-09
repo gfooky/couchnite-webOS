@@ -3117,3 +3117,38 @@ button.tile.open {
   font-size: 18px;
   vertical-align: middle;
 }
+
+.update-badge {
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+}
+
+/* new version available: a dot on the Settings button and on About */
+.icon-btn.has-update,
+.category.has-update {
+  position: relative;
+}
+
+.icon-btn.has-update::after,
+.category.has-update::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+
+.icon-btn.has-update::after {
+  top: 0;
+  right: 0;
+}
+
+.category.has-update::after {
+  top: 50%;
+  right: 24px;
+  margin-top: -8px;
+}

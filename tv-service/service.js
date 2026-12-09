@@ -8,6 +8,8 @@
  * wake   {mac, broadcast, ip}   sends Wake-on-LAN magic packets (the web app can't send UDP).
  * moonlight {macs, name, ip}   this PC as Moonlight knows it and its Sunshine apps, so the
  *        app can open Moonlight straight into a stream (see moonlight.js).
+ * checkUpdate {}   the newest CouchNite release on GitHub (see updater.js).
+ * installUpdate {url}   downloads that release's .ipk and installs it; the app restarts.
  * status {}   what the service is doing, for debugging.
  *
  * Written for old Node (webOS 4 ships Node 0.12): var, callbacks, no arrow functions.
@@ -19,6 +21,7 @@ var urlLib = require('url');
 var dgram = require('dgram');
 var Service = require('webos-service');
 var moonlight = require('./moonlight');
+var updater = require('./updater');
 
 var SERVICE_ID = 'com.playnitewebos.app.service';
 var APP_ID = 'com.playnitewebos.app';
@@ -359,12 +362,41 @@ service.register('moonlight', function (message) {
   });
 });
 
+/* ------------------------------------------------------------- updates */
+
+service.register('checkUpdate', function (message) {
+  updater.latest(function (error, release) {
+    if (error) {
+      log('update check: ' + error.message);
+      message.respond({ returnValue: false, errorText: error.message });
+      return;
+    }
+    release.returnValue = true;
+    release.canInstall = typeof process.getuid !== 'function' || process.getuid() === 0;
+    message.respond(release);
+  });
+});
+
+service.register('installUpdate', function (message) {
+  var p = message.payload || {};
+  log('update: installing ' + p.url);
+  updater.install(p.url, function (error) {
+    if (error) {
+      log('update: ' + error.message);
+      message.respond({ returnValue: false, errorText: error.message });
+      return;
+    }
+    message.respond({ returnValue: true });
+  });
+});
+
 service.register('status', function (message) {
   message.respond({
     returnValue: true,
     armed: armed ? { gameId: armed.gameId, appId: armed.appId, expect: armed.expect, since: armed.since } : null,
     connected: !!request,
     screensaver: { holding: holding(), wanted: holdWanted, apps: Object.keys(holders).length, watching: !!powerSub },
-    log: history
+    log: history,
+    lastUpdate: updater.lastLog()
   });
 });

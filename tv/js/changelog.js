@@ -5,6 +5,17 @@
 
   PW.CHANGELOG = [
     {
+      version: '0.7.1',
+      en: [
+        'Updates: a dot on the Settings button when a new version is out; Settings > About > Updates installs it (TVs with Homebrew Channel)',
+        'Playnite shows a notification when a new extension is out; click it to install'
+      ],
+      pt: [
+        'Atualizações: um ponto no botão de Ajustes quando sai uma versão nova; Ajustes > Sobre > Atualizações instala (TVs com Homebrew Channel)',
+        'O Playnite mostra uma notificação quando sai uma extensão nova; clique para instalar'
+      ]
+    },
+    {
       version: '0.7.0',
       en: [
         'Settings reorganized: options that depend on another one sit under it, and only show when it is on',
@@ -13,7 +24,8 @@
         'Option to let the TV screensaver run while CouchNite is open',
         'About: what is new, links for feedback, GitHub and Ko-fi, and Restore defaults',
         'Fixed: the settings list could stay scrolled off screen after the Moonlight field',
-        'Fixed: Up from a game page goes to Home, and Down comes back to where you were'
+        'Fixed: Up from a game page goes to Home, and Down comes back to where you were',
+        'Fixed: the Moonlight app list in Settings opens right away, without waiting for the PC'
       ],
       pt: [
         'Configurações reorganizadas: opções que dependem de outra ficam embaixo dela e só aparecem quando ela está ligada',
@@ -22,7 +34,8 @@
         'Opção para deixar o protetor de tela da TV funcionar com o CouchNite aberto',
         'Sobre: novidades, links para feedback, GitHub e Ko-fi, e Restaurar padrões',
         'Corrigido: a lista de configurações podia ficar rolada para fora da tela depois do campo do Moonlight',
-        'Corrigido: subir na página do jogo vai para Início, e descer volta para onde você estava'
+        'Corrigido: subir na página do jogo vai para Início, e descer volta para onde você estava',
+        'Corrigido: a lista de apps do Moonlight nos Ajustes abre na hora, sem esperar o PC'
       ]
     },
     {

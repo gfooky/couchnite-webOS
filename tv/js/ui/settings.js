@@ -156,6 +156,13 @@
         return v + '%';
       }
     },
+    autoUpdate: {
+      type: 'toggle',
+      after: function (app) {
+        app.scheduleUpdateCheck();
+        app.showUpdateBadge();
+      }
+    },
     showHidden: {
       type: 'toggle',
       pin: true, // needs the parental PIN while parental control is on
@@ -177,12 +184,41 @@
   function aboutHtml(app) {
     var server = app.server || {};
     var lang = PW.i18n.current() === 'pt' ? 'pt' : 'en';
+    var update = app.availableUpdate();
+    var saved = PW.store.get('update', null);
+    var newest = saved && saved.latest && saved.latest.version;
+    // the Playnite extension updates on the PC (Playnite tells about it there)
+    var extensionBehind = newest && server.version && PW.compareVersions(newest, server.version) > 0;
+    function settingRow(act, label, hint, value, attrs) {
+      return (
+        '<button class="setting focusable" data-act="' +
+        act +
+        '"' +
+        (attrs || '') +
+        '><span class="setting-label">' +
+        esc(label) +
+        '<small>' +
+        esc(hint) +
+        '</small></span><span class="setting-value">' +
+        value +
+        '</span></button>'
+      );
+    }
     return (
       '<div class="about-head"><img class="about-logo" src="icon.png" alt=""><div><div class="about-name">CouchNite ' +
       esc(PW.VERSION) +
       '</div><div class="muted">' +
       esc(t('about.extension', { version: server.version || '—' })) +
+      (extensionBehind ? ' · ' + esc(t('about.extensionUpdate', { version: newest })) : '') +
       '</div></div></div>' +
+      settingRow(
+        'checkUpdate',
+        t('about.update'),
+        t('about.updateHint'),
+        (update ? '<span class="update-badge">' + esc(t('about.updateAvailable', { version: update.version })) + '</span>' : esc(t('about.updateCheck'))) +
+          '<b class="chevron">›</b>'
+      ) +
+      settingRow('toggle', t('settings.autoUpdate'), t('settings.autoUpdateHint'), '<span class="switch' + (app.settings.autoUpdate ? ' on' : '') + '"><i></i></span>', ' data-key="autoUpdate"') +
       '<p class="muted about-scan">' +
       esc(t('about.scan')) +
       '</p><div class="about-links">' +
@@ -275,6 +311,7 @@
         return (
           '<button class="category focusable' +
           (id === self.category ? ' active' : '') +
+          (id === 'about' && app.updateBadgeOn() ? ' has-update' : '') +
           '" data-act="category" data-cat="' +
           id +
           '"' +
@@ -639,6 +676,12 @@
         this.app.saveSettings();
         this.app.toast(t('settings.moonlightSaved'));
       }
+    },
+    checkUpdate: function () {
+      var self = this;
+      this.app.checkUpdateNow().then(function () {
+        if (Screens.current() === self) self.refocus('[data-act="checkUpdate"]');
+      });
     },
     restoreDefaults: function () {
       var app = this.app;

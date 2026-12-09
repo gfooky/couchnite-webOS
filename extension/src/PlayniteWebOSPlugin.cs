@@ -67,6 +67,8 @@ namespace PlayniteWebOS
                 PlayniteApi.Database.Games.ItemUpdated += (s, e) => LibraryChanged();
 
                 logger.Info($"CouchNite: listening on port {config.Config.Port}");
+
+                new Updates(PlayniteApi, GetType().Assembly.GetName().Version).CheckLater(30000);
             }
             catch (Exception e)
             {

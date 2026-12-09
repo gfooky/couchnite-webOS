@@ -116,6 +116,8 @@ In Playnite, *Menu → Extensions → CouchNite* shows the server address and th
 
 The TV package, `com.playnitewebos.app_<version>_all.ipk`, is on the [latest release](https://github.com/gfooky/couchnite-webOS/releases/latest). The steps below install that file; to build it from the source instead, run `npm install` and leave out `-Ipk` (Homebrew Channel) or run `npm run package:tv` first (Developer Mode).
 
+After installing, both sides tell you about new versions: Playnite shows a notification you click to install the new extension, and on the TV a dot appears on the Settings button. On a TV with Homebrew Channel, *Settings → About → Updates* installs the new version by itself; with Developer Mode, install it again as below.
+
 ### With Homebrew Channel (rooted TV)
 
 1. In the Homebrew Channel settings, turn on **SSH Server**.

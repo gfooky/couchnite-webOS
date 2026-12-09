@@ -353,10 +353,12 @@
     function tab(act, label) {
       return '<button class="pill focusable' + (act === active ? ' active' : '') + '" data-act="' + act + '">' + esc(t(label)) + '</button>';
     }
-    function iconButton(act, label, icon) {
-      // round icon; the name slides out while it has the focus
+    function iconButton(act, label, icon, badge) {
+      // round icon; the name slides out while it has the focus; badge: a dot (new version)
       return (
-        '<button class="icon-btn focusable" data-act="' +
+        '<button class="icon-btn focusable' +
+        (badge ? ' has-update' : '') +
+        '" data-act="' +
         act +
         '" aria-label="' +
         esc(t(label)) +
@@ -371,7 +373,7 @@
       '<header class="topbar">' +
       // settings and search first, on the left, then Home, Library and Favorites
       '<div class="topbar-start">' +
-      iconButton('settings', 'home.settings', SETTINGS_ICON) +
+      iconButton('settings', 'home.settings', SETTINGS_ICON, PW.App && PW.App.updateBadgeOn()) +
       iconButton('search', 'home.search', SEARCH_ICON) +
       '</div>' +
       '<nav class="topnav">' +
