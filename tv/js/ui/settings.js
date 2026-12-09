@@ -242,11 +242,15 @@
       '<h3 class="settings-group">' +
       esc(t('about.whatsNew')) +
       '</h3>' +
-      PW.CHANGELOG.map(function (entry) {
+      app.changelogEntries().map(function (entry) {
+        var newer = /^\d+(\.\d+)*$/.test(entry.version) && PW.compareVersions(entry.version, PW.VERSION) > 0;
         return (
-          '<div class="changelog focusable"><b>' +
+          '<div class="changelog focusable' +
+          (newer ? ' changelog-new' : '') +
+          '"><b>' +
           esc(entry.version) +
           (entry.version === PW.VERSION ? ' <span class="changelog-now">' + esc(t('about.installed')) + '</span>' : '') +
+          (newer ? ' <span class="changelog-now">' + esc(t('about.newVersion')) + '</span>' : '') +
           '</b><ul>' +
           (entry[lang] || entry.en)
             .map(function (line) {

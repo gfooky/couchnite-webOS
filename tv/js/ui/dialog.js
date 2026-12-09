@@ -38,6 +38,7 @@
    * Small question / choice list on top of the current screen. Back cancels (onChoose(null)).
    * options.options: [{value, label, current?, swatch?, preview?}] — the current one is marked and
    * focused, swatch is a CSS color shown next to the label. Long lists scroll.
+   * options.details: HTML shown between the hint and the options (e.g. what an update brings).
    * options.layout 'tiles': the options side by side, each showing its preview (HTML) above its label.
    * options.multi: several can be checked (check boxes). OK calls onToggle(value), which returns
    * the values now checked; the list stays open until Back, which calls onChoose(null).
@@ -57,6 +58,7 @@
         esc(options.title) +
         '</h2>' +
         (options.hint ? '<p class="dialog-hint muted">' + esc(options.hint) + '</p>' : '') +
+        (options.details ? '<div class="dialog-details">' + options.details + '</div>' : '') +
         '<div class="dialog-options scroll-y" data-scroll-pad="10" data-geo-ok><div class="scroll-inner">' +
         options.options
           .map(function (o, i) {

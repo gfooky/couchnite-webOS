@@ -3142,13 +3142,46 @@ button.tile.open {
   box-shadow: 0 0 0 3px var(--bg);
 }
 
+/* the dot sits on the button's edge, half outside: the button clips only its sliding label */
+.icon-btn.has-update {
+  overflow: visible;
+}
+
 .icon-btn.has-update::after {
-  top: 0;
-  right: 0;
+  top: -4px;
+  right: -4px;
 }
 
 .category.has-update::after {
   top: 50%;
   right: 24px;
   margin-top: -8px;
+}
+
+/* what an update brings, in the update question */
+.dialog-details {
+  max-width: 900px;
+  max-height: 420px;
+  overflow: hidden;
+  margin: -8px 0 28px;
+  padding: 18px 26px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 22px;
+  line-height: 1.45;
+}
+
+.dialog-details b {
+  display: block;
+  margin-top: 8px;
+  font-size: 22px;
+}
+
+.dialog-details ul {
+  margin: 4px 0 0;
+  padding-left: 26px;
+}
+
+.changelog-new {
+  box-shadow: inset 4px 0 0 var(--accent);
 }

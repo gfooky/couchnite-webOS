@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.7.1';
+  PW.VERSION = '0.7.2';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -44,6 +44,29 @@
   var WAKE_WAIT_S = 120; // Windows boot + Playnite start
   var UPDATE_EVERY_MS = 12 * 3600 * 1000;
   var RELEASES_API = 'https://api.github.com/repos/gfooky/couchnite-webOS/releases/latest';
+  // what's new of a release, as that version of the app has it (tv/changelog.json)
+  var CHANGELOG_AT = 'https://raw.githubusercontent.com/gfooky/couchnite-webOS/v{version}/tv/changelog.json';
+
+  function getJson(url) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url);
+      xhr.timeout = 15000;
+      xhr.onload = function () {
+        // a packaged app reads its own files with status 0
+        if (xhr.status !== 200 && xhr.status !== 0) return reject(new Error('HTTP ' + xhr.status));
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch (e) {
+          reject(e);
+        }
+      };
+      xhr.onerror = xhr.ontimeout = function () {
+        reject(new Error('request failed: ' + url));
+      };
+      xhr.send();
+    });
+  }
 
   /** a > b for versions like "0.7.10" (-1, 0, 1). */
   function compareVersions(a, b) {
@@ -82,6 +105,7 @@
       this.applyLook();
       bindInput();
       this.startClock();
+      this.loadChangelog();
       PW.Screensaver.init(this, document.getElementById('stage'));
 
       var saved = PW.store.get('server', null);
@@ -325,8 +349,45 @@
               return { version: String(release.tag_name || '').replace(/^v/, ''), pageUrl: release.html_url, canInstall: false };
             });
       return ask.then(function (release) {
-        PW.store.set('update', { checkedAt: Date.now(), latest: release });
-        return release;
+        // a newer version's what's new comes from that version's own changelog file
+        var notes =
+          compareVersions(release.version, PW.VERSION) > 0
+            ? getJson(CHANGELOG_AT.replace('{version}', release.version)).catch(function () {
+                return null;
+              })
+            : Promise.resolve(null);
+        return notes.then(function (changelog) {
+          if (Array.isArray(changelog)) release.changelog = changelog;
+          PW.store.set('update', { checkedAt: Date.now(), latest: release });
+          return release;
+        });
+      });
+    },
+
+    /** What's new in this version and before it (tv/changelog.json, shipped with the app). */
+    loadChangelog: function () {
+      var self = this;
+      this.changelog = [];
+      getJson('changelog.json').then(
+        function (list) {
+          if (Array.isArray(list)) self.changelog = list;
+        },
+        function (error) {
+          console.warn('changelog', error);
+        }
+      );
+    },
+
+    /** The full what's new: the newest release's own list when there is one, else this app's. */
+    changelogEntries: function () {
+      var update = this.availableUpdate();
+      return update && Array.isArray(update.changelog) && update.changelog.length ? update.changelog : this.changelog || [];
+    },
+
+    /** The entries of versions newer than this app. */
+    newChanges: function () {
+      return this.changelogEntries().filter(function (entry) {
+        return /^\d+(\.\d+)*$/.test(entry.version) && compareVersions(entry.version, PW.VERSION) > 0;
       });
     },
 
@@ -387,6 +448,7 @@
         new PW.DialogScreen({
           title: t('update.available', { version: release.version }),
           hint: t('update.hint'),
+          details: this.changesHtml(this.newChanges()),
           options: [
             { value: 'now', label: t('update.now') },
             { value: 'later', label: t('update.later') }
@@ -397,6 +459,26 @@
         })
       );
       return true;
+    },
+
+    /** Lists of changes, one per version (newest first), for the update question. */
+    changesHtml: function (entries) {
+      var lang = PW.i18n.current() === 'pt' ? 'pt' : 'en';
+      var several = entries.length > 1;
+      return entries
+        .map(function (entry) {
+          return (
+            (several ? '<b>' + PW.esc(entry.version) + '</b>' : '') +
+            '<ul>' +
+            (entry[lang] || entry.en || [])
+              .map(function (line) {
+                return '<li>' + PW.esc(line) + '</li>';
+              })
+              .join('') +
+            '</ul>'
+          );
+        })
+        .join('');
     },
 
     /** Settings > About: look now, and offer it if there is one. */
