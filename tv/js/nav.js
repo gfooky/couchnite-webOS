@@ -98,6 +98,19 @@
       return false;
     },
 
+    /** Whether the screen has something to focus before this row, outside the top bar. */
+    hasContentAbove: function (row) {
+      if (!this.scope) return false;
+      var nodes = this.scope.querySelectorAll('.focusable');
+      for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        if (row.contains(node) || node.closest('.topbar')) continue;
+        if (!(row.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
+        if (node.offsetParent !== null) return true;
+      }
+      return false;
+    },
+
     /** Neighbour lookups for rows, grids and the top bar. undefined = "not handled here". */
     fastNext: function (from, direction) {
       var horizontal = direction === 'left' || direction === 'right';
@@ -137,6 +150,8 @@
         while (next && !next.querySelector('.track')) next = direction === 'down' ? next.nextElementSibling : next.previousElementSibling;
         if (!next) {
           if (direction === 'down') return null;
+          // Content above the rows (a game page's buttons and panels): find it on screen.
+          if (this.hasContentAbove(row)) return undefined;
           // above the first row: the active tab of the top bar
           return this.topbarEntry() || undefined;
         }
