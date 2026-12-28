@@ -7,7 +7,7 @@
   var Screens = PW.Screens;
   var t = PW.t;
 
-  PW.VERSION = '0.7.2';
+  PW.VERSION = '0.7.3';
 
   var DEFAULT_SETTINGS = {
     mode: 'hdmi', // hdmi | moonlight | none
@@ -111,10 +111,54 @@
       var saved = PW.store.get('server', null);
       if (!saved || !saved.token) {
         Screens.reset(new PW.ConnectScreen(this));
+      } else {
+        this.useServer(saved);
+        this.openHome();
+      }
+      PW.Platform.watchLaunch(this.onLaunch.bind(this));
+    },
+
+    /* ------------------------------------------- opened at a game */
+
+    /**
+     * Another app opened this one with {gameId, action: 'open' | 'play'} (README, "Opening a
+     * game from other apps"). Any other launch, like the service's return, has no gameId.
+     */
+    onLaunch: function (params) {
+      var id = typeof params.gameId === 'string' ? params.gameId.trim().toLowerCase() : '';
+      if (!id || !this.server || !this.server.token) return;
+      // a game is already on its way to the TV: don't start another over it
+      if (this.busy) return;
+      this.launchTarget = { id: id, play: params.action === 'play' };
+      if (this.opening) return; // openHome goes there when it is done
+      this.goToLaunchTarget();
+    },
+
+    /**
+     * Connects again and then opens the game: the library may be old by now, and the PC asleep.
+     * Waits for the app to be on screen, because coming back cancels the return after a game.
+     */
+    goToLaunchTarget: function () {
+      if (document.hidden) return; // visibilitychange calls it again
+      if (PW.Screensaver.active) PW.Screensaver.hide();
+      PW.Screensaver.poke();
+      this.rediscovered = false;
+      this.openHome();
+    },
+
+    /** The library is loaded and Home is open: the page of the game asked for, and Play. */
+    showLaunchTarget: function () {
+      var target = this.launchTarget;
+      if (!target || document.hidden) return;
+      this.launchTarget = null;
+      var game = this.gameById(target.id); // hidden and blocked games aren't in the index
+      if (!game) {
+        this.toast(t('toast.gameNotFound'));
         return;
       }
-      this.useServer(saved);
-      this.openHome();
+      this.openDetail(game.id);
+      // not installed: Play would start a download on the PC, so that stays a choice on the page
+      if (target.play && game.installed) this.play(game, this.settings.mode);
     },
 
     /** Rebuilds every screen (used after a language change). */
@@ -148,6 +192,7 @@
       this.api = null;
       this.games = [];
       this.index = {};
+      this.stopOpening();
       Screens.reset(new PW.ConnectScreen(this, { lastServer: last ? { url: last.url, name: last.name } : null }));
     },
 
@@ -224,8 +269,18 @@
       });
     },
 
+    /** Forgets the openHome under way, and the game it was going to. */
+    stopOpening: function () {
+      this.openRun = (this.openRun || 0) + 1;
+      this.opening = false;
+      this.launchTarget = null;
+    },
+
     openHome: function () {
       var self = this;
+      // called again meanwhile (the PC found by the connect screen, a launch): the last one wins
+      var run = (this.openRun = (this.openRun || 0) + 1);
+      this.opening = true;
       this.showOverlay(t('app.connecting'), this.server.name || this.server.url);
       // A quick hello first: if the PC moved to another address we know in 3 s, not 30.
       return this.api
@@ -239,14 +294,18 @@
           return self.loadLibrary();
         })
         .then(function () {
+          if (run !== self.openRun) return;
+          self.opening = false;
           self.hideOverlay();
           self.rediscovered = false;
           Screens.reset(new PW.HomeScreen(self));
           self.listen();
           self.loadRunning();
           self.scheduleUpdateCheck();
+          self.showLaunchTarget();
         })
         .catch(function (error) {
+          if (run !== self.openRun) return;
           self.hideOverlay();
           if (error.status === 401) {
             self.forgetServer();
@@ -256,9 +315,11 @@
           if ((error.code === 'network' || error.code === 'timeout') && !self.rediscovered) {
             self.rediscovered = true;
             return self.rediscover().then(function (found) {
+              if (run !== self.openRun) return;
               if (found) return self.openHome();
               // Not on the network at all: maybe off or asleep. Wake it and wait for Playnite.
               return self.wakeAndWait().then(function (up) {
+                if (run !== self.openRun) return;
                 if (up) return self.openHome();
                 self.showConnectError(error);
               });
@@ -269,6 +330,7 @@
     },
 
     showConnectError: function (error) {
+      this.stopOpening();
       Screens.reset(
         new PW.ConnectScreen(this, {
           error: t('connect.failed', { name: this.server.name || this.server.url, error: PW.errorText(error) }),
@@ -1318,6 +1380,10 @@
       App.disarmReturn();
       App.hideBackdrop();
       if (screen && screen.onResume) screen.onResume();
+      if (App.launchTarget) {
+        if (!App.opening) App.goToLaunchTarget(); // reloads the library too
+        return;
+      }
       if (hiddenAt && Date.now() - hiddenAt > 15000 && App.api && App.server && App.server.token) App.reloadLibrary(false);
     });
   }

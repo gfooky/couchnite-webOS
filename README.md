@@ -28,6 +28,7 @@ Your [Playnite](https://playnite.link) library on an LG TV (webOS). Browse your 
 - [First run and pairing](#first-run-and-pairing)
 - [Play modes](#play-modes)
 - [Coming back after the game and waking the PC](#coming-back-after-the-game-and-waking-the-pc)
+- [Opening a game from other apps](#opening-a-game-from-other-apps)
 - [Optional Playnite extensions](#optional-playnite-extensions)
 - [Settings](#settings)
 - [Development](#development)
@@ -181,6 +182,30 @@ Both use the background service in [`tv-service/`](tv-service/), because the web
 - **Come back when the game closes** (*Settings → Playing*): when the TV switches to the PC, the app asks the service to watch that game. When Playnite reports that it stopped, the TV goes back to CouchNite, but only if it is still on the PC's input or Moonlight (if you went to watch something else, nothing happens).
   Games started through a launcher that closes itself after starting the real game may look "stopped" too early to Playnite; how Playnite tracks those depends on the library plugin.
 - **Wake the PC** (*Settings → PC*): when the PC doesn't answer, even by name, the service sends a Wake-on-LAN magic packet to the network card the extension reported, and the app waits up to 2 minutes for Playnite to answer (Back cancels). For this to work: Wake-on-LAN on in the BIOS and in the network card's properties in Windows ("Wake on Magic Packet"), Playnite starting with Windows, and preferably a wired connection; few PCs wake up over Wi-Fi.
+
+## Opening a game from other apps
+
+Another launcher, Home Assistant or a remote button can open CouchNite straight at a game, with webOS launch parameters:
+
+```
+luna://com.webos.applicationManager/launch
+{"id": "com.playnitewebos.app", "params": {"gameId": "<Playnite game id>", "action": "open"}}
+```
+
+| `action` | What happens |
+|---|---|
+| `open` (default) | Opens the game's page. |
+| `play` | Opens the page and starts the game, same as pressing **Play**. A game that isn't installed only opens its page, so nothing is downloaded without asking. |
+
+It works with CouchNite closed or already open, and wakes the PC first when that is on. Back goes from the game's page to Home. Games hidden in Playnite or by parental control answer "Game not found". While a game is already being started from the TV, the request is ignored.
+
+**The game's ID** is at the bottom of its full description: open the game's page and press OK on the description. Every ID is also in the answer of `GET /api/games` ([docs/API.md](docs/API.md)).
+
+To try it from the TV's shell (Homebrew Channel, SSH):
+
+```sh
+luna-send -n 1 luna://com.webos.applicationManager/launch '{"id":"com.playnitewebos.app","params":{"gameId":"<id>","action":"open"}}'
+```
 
 ## Optional Playnite extensions
 
