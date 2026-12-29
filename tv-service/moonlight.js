@@ -1,6 +1,8 @@
 /* Where Moonlight should go when CouchNite opens it: the PC (as Moonlight knows it) and an app
  * of its Sunshine/Apollo host, so Moonlight starts streaming instead of showing its host list.
  *
+ * Works with Moonlight and its forks (Aurora), which keep the same files in their own folders.
+ *
  * Moonlight (com.limelight.webos) keeps its paired hosts in conf/hosts.ini, one section per
  * host UUID, with mac, hostname and address. The host's app list (names and numeric ids) comes
  * from the host itself, asked with Moonlight's own client certificate, which never leaves the TV.
@@ -15,10 +17,9 @@ var path = require('path');
 var http = require('http');
 var https = require('https');
 
-var DIRS = [
-  '/media/developer/apps/usr/palm/applications/com.limelight.webos',
-  '/media/cryptofs/apps/usr/palm/applications/com.limelight.webos'
-];
+var ROOTS = ['/media/developer/apps/usr/palm/applications', '/media/cryptofs/apps/usr/palm/applications'];
+var DEFAULT_APP = 'com.limelight.webos';
+var KNOWN = [DEFAULT_APP, 'com.aurora.gamestream'];
 var TIMEOUT_MS = 4000;
 
 function readFile(file) {
@@ -29,11 +30,51 @@ function readFile(file) {
   }
 }
 
-function moonlightDir() {
-  for (var i = 0; i < DIRS.length; i++) {
-    if (readFile(path.join(DIRS[i], 'conf', 'hosts.ini')) !== null) return DIRS[i];
+function moonlightDir(appId) {
+  var id = appId || DEFAULT_APP;
+  if (!/^[\w.-]+$/.test(id)) return null;
+  for (var i = 0; i < ROOTS.length; i++) {
+    var dir = path.join(ROOTS[i], id);
+    if (readFile(path.join(dir, 'conf', 'hosts.ini')) !== null) return dir;
   }
   return null;
+}
+
+/**
+ * The streaming apps on this TV: the known ones, and any other with Moonlight's hosts file.
+ * {readable, apps: [{id, title}]}; readable is false when the service may not look (not elevated).
+ */
+function installed() {
+  var apps = [];
+  var readable = false;
+  ROOTS.forEach(function (root) {
+    var ids;
+    try {
+      ids = fs.readdirSync(root);
+    } catch (e) {
+      return;
+    }
+    readable = true;
+    ids.forEach(function (id) {
+      var dir = path.join(root, id);
+      if (KNOWN.indexOf(id) < 0 && !fs.existsSync(path.join(dir, 'conf', 'hosts.ini'))) return;
+      var info;
+      try {
+        info = JSON.parse(readFile(path.join(dir, 'appinfo.json')));
+      } catch (e) {
+        return;
+      }
+      if (info && info.id === id) apps.push({ id: id, title: info.title || id });
+    });
+  });
+  function rank(app) {
+    var i = KNOWN.indexOf(app.id);
+    return i < 0 ? KNOWN.length : i;
+  }
+  apps.sort(function (a, b) {
+    return rank(a) - rank(b);
+  });
+  return { readable: readable, apps: apps };
 }
 
 /** hosts.ini -> [{uuid, mac, hostname, address}] */
@@ -153,9 +194,9 @@ function listApps(dir, host, done) {
   });
 }
 
-/** pc: {macs, name, ip}. done(error, {hostUuid, hostName, apps:[{id, title}]}) */
+/** pc: {macs, name, ip, appId}: appId is the streaming app to read, Moonlight by default. done(error, {hostUuid, hostName, apps:[{id, title}]}) */
 function target(pc, done) {
-  var dir = moonlightDir();
+  var dir = moonlightDir(pc && pc.appId);
   if (!dir) return done(new Error('Moonlight hosts not readable (not installed, or the service is not elevated)'));
   var host = pickHost(parseHosts(readFile(path.join(dir, 'conf', 'hosts.ini'))), pc || {});
   if (!host) return done(new Error('this PC is not paired in Moonlight'));
@@ -177,4 +218,4 @@ function target(pc, done) {
   });
 }
 
-module.exports = { target: target, parseHosts: parseHosts, pickHost: pickHost };
+module.exports = { target: target, installed: installed, parseHosts: parseHosts, pickHost: pickHost };

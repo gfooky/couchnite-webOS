@@ -165,7 +165,7 @@ The **Play** button goes where the last game went. The arrow next to it lists ev
 | Mode | What happens |
 |---|---|
 | Switch to HDMI *n* | Starts the game on the PC and switches the TV to the PC's HDMI input. |
-| Moonlight | Starts the game on the PC and opens the Moonlight app on the TV, already streaming: it connects to this PC and starts its **Desktop** app (or another Sunshine/Apollo app chosen in *Settings → Playing → Moonlight opens*). The PC must be paired in Moonlight first. The TV service reads the PC from Moonlight's own files, so this needs the Homebrew Channel install; otherwise Moonlight opens on its home screen. The Moonlight app ID is configurable (default `com.limelight.webos`). |
+| Moonlight | Starts the game on the PC and opens Moonlight (or its fork [Aurora](https://github.com/GuiDev1994/aurora-tv)) on the TV, already streaming: it connects to this PC and starts its **Desktop** app (or another Sunshine/Apollo app chosen in *Settings → Playing*). The PC must be paired in that app first. The TV service reads the PC from Moonlight's own files, so this needs the Homebrew Channel install; otherwise Moonlight opens on its home screen. CouchNite finds which of them are installed; pick one in *Settings → Playing → Streaming app*. |
 | Only start on the PC | Just starts the game. |
 
 With **Game artwork on the PC** (*Settings → Playing*, on by default), a game started from the TV opens a full-screen window with its artwork on the PC, behind the game. The TV then never shows the Windows desktop: not while the game loads (between a splash and the game), not after it closes. It goes away a few seconds after the TV is back on CouchNite (*Keep the artwork after coming back*, 8 s by default: raise it if the desktop still flashes during the switch), 20 s after the game stops, or with Esc or a click on the PC.
@@ -212,7 +212,7 @@ There is a single video that follows you: the home preview keeps playing behind 
 
 | Category | Options |
 |---|---|
-| Playing | Play mode, PC HDMI input, wait for the game to open, switch right away with Splash Plus (when installed), come back when the game closes, Moonlight app ID, test switching |
+| Playing | Play mode, PC HDMI input, wait for the game to open, switch right away with Splash Plus (when installed), come back when the game closes, streaming app (Moonlight or Aurora) and what it opens, test switching |
 | Look | Accent color, card size, card style (cover or artwork with logo), language, clock, screensaver time and images (one or more groups: favorites, installed, recently played), game music, performance mode (no animations or previews) |
 | Home screen | Which rows show and their order, trailer previews, preview sound, preview delay |
 | Library | Sync library, sort order, show hidden games |
