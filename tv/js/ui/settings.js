@@ -399,14 +399,16 @@
             ? row('hdmi', t('settings.hdmi'), esc(s.pcInput ? s.pcInput.label : t('settings.hdmiAuto')), t('settings.hdmiHint'), '', true, true)
             : '') +
           (s.mode === 'moonlight'
-            ? row('moonlightApp', t('settings.moonlightApp'), esc(s.moonlightApp || t('settings.moonlightHome')), t('settings.moonlightAppHint'), '', true, true) +
-              '<div class="setting nested input-row"><span class="setting-label">' +
-              esc(t('settings.moonlight')) +
-              '<small>' +
-              esc(t('settings.moonlightHint')) +
-              '</small></span><input class="field focusable" data-submit="saveMoonlight" type="text" spellcheck="false" value="' +
-              esc(s.moonlightAppId) +
-              '"></div>'
+            ? row('streamApp', t('settings.streamApp'), esc(app.streamAppName()), t('settings.streamAppHint'), '', true, true) +
+              row(
+                'moonlightApp',
+                t('settings.moonlightApp', { app: app.streamAppName() }),
+                esc(s.moonlightApp || t('settings.moonlightHome', { app: app.streamAppName() })),
+                t('settings.moonlightAppHint', { app: app.streamAppName() }),
+                '',
+                true,
+                true
+              )
             : '') +
           (switching ? sub('waitForGame', 'settings.wait', 'settings.waitHint') + sub('returnOnExit', 'settings.returnOnExit', 'settings.returnOnExitHint') : '') +
           (switching ? row('testSwitch', t('settings.test'), '', t('settings.testHint'), '', true, true) : '');
@@ -636,18 +638,47 @@
         Screens.push(new PW.ParentalScreen(app));
       });
     },
+    /* Which streaming app to use, among the ones on this TV. */
+    streamApp: function () {
+      var self = this;
+      var app = this.app;
+      app.findStreamApps().then(function (apps) {
+        if (Screens.current() !== self) return;
+        if (!apps.length) {
+          app.toast(t('settings.streamAppNone'));
+          return;
+        }
+        var now = app.streamAppId();
+        Screens.push(
+          new PW.DialogScreen({
+            title: t('settings.streamApp'),
+            options: apps.map(function (a) {
+              return { value: a.id, label: a.title, current: a.id === now };
+            }),
+            onChoose: function (value) {
+              if (value === null) return;
+              app.settings.moonlightAppId = value;
+              app.saveSettings();
+              app.moonlightInfo(); // this one's pairing, for the next Play
+              self.refocus('[data-act="streamApp"]');
+            }
+          })
+        );
+      });
+    },
     /* Which app of the PC Moonlight opens straight into: the PC's Sunshine apps, read on the TV. */
     moonlightApp: function () {
       var self = this;
       var app = this.app;
       // Asking the PC takes seconds: open right away with the last list read, and refresh it
       // for next time; only the very first time waits for the answer.
-      var cached = PW.store.get('moonlight');
+      var name = { app: app.streamAppName() };
+      var cached = app.cachedMoonlight(app.streamAppId());
       var fresh = app.moonlightInfo();
       (cached && cached.hostUuid ? Promise.resolve(cached) : fresh).then(function (info) {
         var apps = (info && info.apps) || [];
         if (!info || !info.hostUuid) {
-          app.toast(t('settings.moonlightAppUnavailable'));
+          app.toast(t('settings.moonlightAppUnavailable', name));
           return;
         }
         var titles = apps.map(function (a) {
@@ -658,10 +689,10 @@
         var options = titles.map(function (title) {
           return { value: title, label: title, current: title === app.settings.moonlightApp };
         });
-        options.push({ value: '-', label: t('settings.moonlightHome'), current: !app.settings.moonlightApp });
+        options.push({ value: '-', label: t('settings.moonlightHome', name), current: !app.settings.moonlightApp });
         Screens.push(
           new PW.DialogScreen({
-            title: t('settings.moonlightApp'),
+            title: t('settings.moonlightApp', name),
             options: options,
             onChoose: function (value) {
               if (value === null) return;
@@ -672,14 +703,6 @@
           })
         );
       });
-    },
-    saveMoonlight: function () {
-      var value = this.el.querySelector('.settings-panel input').value.trim();
-      if (value) {
-        this.app.settings.moonlightAppId = value;
-        this.app.saveSettings();
-        this.app.toast(t('settings.moonlightSaved'));
-      }
     },
     checkUpdate: function () {
       var self = this;
@@ -793,14 +816,6 @@
     var selector = rowSelector(last);
     this.renderPanel();
     this.lastFocus = this.el.querySelector(selector);
-  };
-
-  SettingsScreen.prototype.onHide = function () {
-    var input = this.el.querySelector('.settings-panel input');
-    if (input && input.value.trim() && input.value.trim() !== this.app.settings.moonlightAppId) {
-      this.app.settings.moonlightAppId = input.value.trim();
-      this.app.saveSettings();
-    }
   };
 
   SettingsScreen.prototype.destroy = function () {

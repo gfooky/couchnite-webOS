@@ -43,6 +43,12 @@
 
   var WAKE_WAIT_S = 120; // Windows boot + Playnite start
   var UPDATE_EVERY_MS = 12 * 3600 * 1000;
+  // streaming apps CouchNite knows: Moonlight and its fork with the same launch parameters
+  var STREAM_APPS = [
+    { id: 'com.limelight.webos', title: 'Moonlight' },
+    { id: 'com.aurora.gamestream', title: 'Aurora' }
+  ];
+
   var RELEASES_API = 'https://api.github.com/repos/gfooky/couchnite-webOS/releases/latest';
   // what's new of a release, as that version of the app has it (tv/changelog.json)
   var CHANGELOG_AT = 'https://raw.githubusercontent.com/gfooky/couchnite-webOS/v{version}/tv/changelog.json';
@@ -288,7 +294,12 @@
         .then(function (info) {
           self.rememberWake(info);
           self.rememberFeatures(info);
-          if (PW.Platform.isWebOS) self.moonlightInfo(); // fills the cache before the first Play
+          if (PW.Platform.isWebOS) {
+            // fills the caches before the first Play
+            self.findStreamApps().then(function () {
+              self.moonlightInfo();
+            });
+          }
           // the TV's clock can be years off: measure "recent" against the PC's
           if (info && info.now) self.clockOffset = Date.parse(info.now) - Date.now();
           return self.loadLibrary();
@@ -923,7 +934,7 @@
     },
 
     modeLabel: function (mode) {
-      if (mode === 'moonlight') return t('mode.moonlight');
+      if (mode === 'moonlight') return this.streamAppName();
       if (mode === 'none') return t('mode.none');
       var input = this.settings.pcInput;
       return input ? t('mode.hdmi', { input: input.label }) : t('mode.hdmiUnset');
@@ -1009,7 +1020,7 @@
               current: settings.mode === 'hdmi' && !!settings.pcInput && Number(settings.pcInput.port) === Number(input.port)
             };
           });
-          options.push({ value: 'moonlight', label: t('mode.moonlight'), current: settings.mode === 'moonlight' });
+          options.push({ value: 'moonlight', label: self.streamAppName(), current: settings.mode === 'moonlight' });
           options.push({ value: 'none', label: t('mode.none'), current: settings.mode === 'none' });
           return new Promise(function (resolve) {
             Screens.push(
@@ -1099,8 +1110,8 @@
         this.hideOverlay(1800);
         return Promise.resolve();
       }
-      var appId = mode === 'moonlight' ? this.settings.moonlightAppId : input.appId;
-      this.setOverlayText(mode === 'moonlight' ? t('play.openingMoonlight') : t('play.switchingHdmi', { input: input.label }));
+      var appId = mode === 'moonlight' ? this.streamAppId() : input.appId;
+      this.setOverlayText(mode === 'moonlight' ? t('play.openingMoonlight', { app: this.streamAppName() }) : t('play.switchingHdmi', { input: input.label }));
       if (!PW.Platform.isWebOS) {
         this.setOverlayText(t('play.browser', { app: appId }));
         this.hideOverlay(2500);
@@ -1119,11 +1130,53 @@
           },
           function (error) {
             self.disarmReturn();
-            self.setOverlayText(mode === 'moonlight' ? t('play.moonlightFailed', { app: appId }) : t('play.hdmiFailed', { input: input.label }));
+            self.setOverlayText(mode === 'moonlight' ? t('play.moonlightFailed', { app: self.streamAppName() }) : t('play.hdmiFailed', { input: input.label }));
             console.warn('launch failed', error);
             self.hideOverlay(4500);
           }
         );
+    },
+
+    /** Looks for Moonlight and its forks on this TV. Resolves the list (see streamApps). */
+    findStreamApps: function () {
+      var self = this;
+      return PW.Platform.service('streamApps', {})
+        .then(function (found) {
+          // not readable (service not elevated): keep offering the known ones
+          PW.store.set('streamApps', found && found.readable ? found.apps || [] : null);
+        })
+        .catch(function (error) {
+          console.warn('streaming apps unavailable', error);
+        })
+        .then(function () {
+          return self.streamApps();
+        });
+    },
+
+    /** The streaming apps found on this TV; the known ones when the TV could not be asked. */
+    streamApps: function () {
+      return PW.store.get('streamApps', null) || STREAM_APPS;
+    },
+
+    /** The streaming app to use: the chosen one, or one that is installed when that one is gone. */
+    streamAppId: function () {
+      var chosen = this.settings.moonlightAppId;
+      var found = PW.store.get('streamApps', null);
+      if (!found || !found.length) return chosen;
+      var there = found.some(function (a) {
+        return a.id === chosen;
+      });
+      return there ? chosen : found[0].id;
+    },
+
+    streamAppName: function () {
+      var id = this.streamAppId();
+      var app = this.streamApps()
+        .concat(STREAM_APPS)
+        .filter(function (a) {
+          return a.id === id;
+        })[0];
+      return app ? app.title : id;
     },
 
     /**
@@ -1131,6 +1184,7 @@
      * Read by the background service from Moonlight's own files (needs it elevated). Null when unknown.
      */
     moonlightInfo: function () {
+      var self = this;
       var server = this.server || {};
       var ip = null;
       try {
@@ -1138,7 +1192,9 @@
       } catch (e) {
         /* no url */
       }
+      var appId = this.streamAppId();
       var ask = PW.Platform.service('moonlight', {
+        appId: appId,
         macs: (server.wake || []).map(function (w) {
           return w.mac;
         }),
@@ -1158,14 +1214,20 @@
         .then(function (info) {
           // The app list can fail at the worst moment (Sunshine busy starting the game):
           // keep the last good one and use it then.
-          var cached = PW.store.get('moonlight');
+          var cached = self.cachedMoonlight(appId);
           if (info && info.hostUuid && info.apps && info.apps.length) {
-            PW.store.set('moonlight', { hostUuid: info.hostUuid, hostName: info.hostName, apps: info.apps });
+            PW.store.set('moonlight', { appId: appId, hostUuid: info.hostUuid, hostName: info.hostName, apps: info.apps });
             return info;
           }
           if (cached && (!info || !info.hostUuid || info.hostUuid === cached.hostUuid)) return cached;
           return info;
         });
+    },
+
+    /** The last answer of moonlightInfo for a streaming app (each one is paired on its own). */
+    cachedMoonlight: function (appId) {
+      var cached = PW.store.get('moonlight');
+      return cached && (cached.appId || STREAM_APPS[0].id) === appId ? cached : null;
     },
 
     /** Launch params that take Moonlight straight into the chosen app of this PC ({} = its home). */

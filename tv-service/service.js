@@ -6,7 +6,8 @@
  *        CouchNite app back. The web app can't do this itself: in the background it's frozen.
  * disarm {}   stop watching (the user came back on their own).
  * wake   {mac, broadcast, ip}   sends Wake-on-LAN magic packets (the web app can't send UDP).
- * moonlight {macs, name, ip}   this PC as Moonlight knows it and its Sunshine apps, so the
+ * streamApps                   the streaming apps on this TV (Moonlight, Aurora...)
+ * moonlight {macs, name, ip, appId}   this PC as Moonlight knows it and its Sunshine apps, so the
  *        app can open Moonlight straight into a stream (see moonlight.js).
  * checkUpdate {}   the newest CouchNite release on GitHub (see updater.js).
  * installUpdate {url}   downloads that release's .ipk and installs it; the app restarts.
@@ -348,6 +349,11 @@ service.register(
     updateAlive();
   }
 );
+
+service.register('streamApps', function (message) {
+  var found = moonlight.installed();
+  message.respond({ returnValue: true, readable: found.readable, apps: found.apps });
+});
 
 service.register('moonlight', function (message) {
   moonlight.target(message.payload || {}, function (error, result) {
