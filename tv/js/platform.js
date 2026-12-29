@@ -119,6 +119,43 @@
       });
   }
 
+  /** Launch parameters as an object: webOS gives them as one or as JSON text. */
+  function parseParams(raw) {
+    if (typeof raw === 'string') {
+      try {
+        raw = JSON.parse(raw);
+      } catch (e) {
+        raw = null;
+      }
+    }
+    return raw && typeof raw === 'object' ? raw : {};
+  }
+
+  /**
+   * Calls onLaunch(params) with what the app was opened with: once when it starts, and again
+   * each time something launches it while it is already open.
+   */
+  function watchLaunch(onLaunch) {
+    function params(event) {
+      // {} is an answer too (opened from its icon): launchParams could still hold an older launch
+      if (event && event.detail) return parseParams(event.detail);
+      return parseParams(window.PalmSystem && window.PalmSystem.launchParams);
+    }
+    var first = params(null);
+    var started = Object.keys(first).length > 0;
+    if (started) onLaunch(first);
+    // the same launch, for a TV that only tells it through the event
+    document.addEventListener('webOSLaunch', function (event) {
+      if (started) return;
+      started = true;
+      onLaunch(params(event));
+    });
+    document.addEventListener('webOSRelaunch', function (event) {
+      started = true;
+      onLaunch(params(event));
+    });
+  }
+
   function exitApp() {
     if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
       window.PalmSystem.platformBack();
@@ -183,6 +220,7 @@
     getLocalIp: getLocalIp,
     getInputs: getInputs,
     getDeviceName: getDeviceName,
+    watchLaunch: watchLaunch,
     exitApp: exitApp
   };
   PW.Keys = Keys;

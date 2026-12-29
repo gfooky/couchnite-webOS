@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.7.3",
+    "en": [
+      "Other apps on the TV can open CouchNite at a game, or start it (launch parameters gameId and action, see the README)",
+      "The full description of a game shows its ID"
+    ],
+    "pt": [
+      "Outros apps da TV podem abrir o CouchNite direto em um jogo, ou iniciá-lo (parâmetros gameId e action, veja o README)",
+      "A descrição completa do jogo mostra o ID dele"
+    ]
+  },
+  {
     "version": "0.7.2",
     "en": [
       "What is new now shows the newest version too, and the update question lists what it brings",
