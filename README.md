@@ -201,10 +201,10 @@ It works with CouchNite closed or already open, and wakes the PC first when that
 
 **The game's ID** is at the bottom of its full description: open the game's page and press OK on the description. Every ID is also in the answer of `GET /api/games` ([docs/API.md](docs/API.md)).
 
-To try it from the TV's shell (Homebrew Channel, SSH):
+To try it from the TV's shell (Homebrew Channel, SSH; Ctrl+C ends the command, and `-n 1` instead of `-i` does nothing on some TVs):
 
 ```sh
-luna-send -n 1 luna://com.webos.applicationManager/launch '{"id":"com.playnitewebos.app","params":{"gameId":"<id>","action":"open"}}'
+luna-send -i luna://com.webos.applicationManager/launch '{"id":"com.playnitewebos.app","params":{"gameId":"<id>","action":"open"}}'
 ```
 
 ## Optional Playnite extensions
