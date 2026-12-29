@@ -697,9 +697,13 @@
         esc(game.name) +
         '</h2><div class="description-view"><div class="description-text">' +
         esc(game.description || t('detail.noDescription')) +
-        '</div></div><div class="description-hint muted">' +
+        '</div></div><div class="description-hint muted"><span>' +
         esc(t('detail.descriptionHint')) +
-        '</div></div></div>'
+        '</span><span>' +
+        esc(t('detail.gameId')) +
+        ': ' +
+        esc(game.id) +
+        '</span></div></div></div>'
     );
   }
 

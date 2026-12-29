@@ -279,6 +279,7 @@
       'settings.syncLibraryHint': 'Load the games from Playnite again (it also happens on its own when the library changes)',
       'detail.noHltb': 'No HowLongToBeat data for this game yet. In Playnite, use the HowLongToBeat extension menu to download it.',
       'detail.descriptionHint': '▲ ▼ scroll · OK or Back closes',
+      'detail.gameId': 'Game ID',
       'detail.screenshotsHint': '◀ ▶ change · Back closes',
       'detail.noSteamTrailer': 'Steam has no trailer for this game.',
       'settings.clock': 'Clock',
@@ -320,6 +321,7 @@
       'toast.stopped': '{name} closed',
       'toast.installed': '{name} installed',
       'toast.game': 'Game',
+      'toast.gameNotFound': 'Game not found in the library.',
       'toast.unpaired': 'This TV is no longer paired. Pair again.',
       'toast.error': 'Something went wrong.',
 
@@ -619,6 +621,7 @@
       'settings.syncLibraryHint': 'Carrega os jogos do Playnite de novo (também acontece sozinho quando a biblioteca muda)',
       'detail.noHltb': 'Ainda não há dados do HowLongToBeat para este jogo. No Playnite, baixe pelo menu da extensão HowLongToBeat.',
       'detail.descriptionHint': '▲ ▼ rolam · OK ou Voltar fecha',
+      'detail.gameId': 'ID do jogo',
       'detail.screenshotsHint': '◀ ▶ trocam · Voltar fecha',
       'detail.noSteamTrailer': 'A Steam não tem trailer deste jogo.',
       'settings.clock': 'Relógio',
@@ -660,6 +663,7 @@
       'toast.stopped': '{name} encerrado',
       'toast.installed': '{name} instalado',
       'toast.game': 'Jogo',
+      'toast.gameNotFound': 'Jogo não encontrado na biblioteca.',
       'toast.unpaired': 'Esta TV não está mais pareada. Pareie de novo.',
       'toast.error': 'Algo deu errado.',
 

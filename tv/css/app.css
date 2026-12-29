@@ -2575,6 +2575,8 @@ button.tile.open {
 }
 
 .description-hint {
+  display: flex;
+  justify-content: space-between;
   margin-top: 22px;
   font-size: 22px;
 }
