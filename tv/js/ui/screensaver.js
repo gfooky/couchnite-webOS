@@ -72,6 +72,7 @@
     },
 
     maybeShow: function () {
+      if (document.hidden) return; // in a game: onVisible starts a new countdown
       var app = this.app;
       var screen = PW.Screens.current();
       // Not over a trailer being watched, a dialog, or while there is nothing to show.
@@ -95,11 +96,30 @@
       this.next();
     },
 
-    hide: function () {
+    /** The app left the screen (a game, another app): that time is not idle time. */
+    onHidden: function () {
+      clearTimeout(this.idleTimer);
+      if (this.active) this.close();
+    },
+
+    /**
+     * The app is back on screen: count from now. The TV may freeze the app in the background
+     * and run an overdue countdown before telling it is visible, so close what that opened.
+     */
+    onVisible: function () {
+      if (this.active) this.close();
+      this.poke();
+    },
+
+    close: function () {
       this.active = false;
       clearTimeout(this.slideTimer);
       this.el.classList.add('hidden');
       for (var i = 0; i < this.slides.length; i++) this.slides[i].classList.remove('visible', 'moving');
+    },
+
+    hide: function () {
+      this.close();
       this.poke();
       var screen = PW.Screens.current();
       if (screen && screen.onResume) screen.onResume();

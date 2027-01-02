@@ -1434,10 +1434,12 @@
       var screen = Screens.current();
       if (document.hidden) {
         hiddenAt = Date.now();
+        PW.Screensaver.onHidden();
         PW.Trailer.stop();
         if (screen && screen.onHide) screen.onHide();
         return;
       }
+      PW.Screensaver.onVisible();
       // Back in the app (by itself or brought back): nothing left to watch.
       App.disarmReturn();
       App.hideBackdrop();
